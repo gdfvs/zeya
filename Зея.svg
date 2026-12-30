@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="550" viewBox="0 0 750 500" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="-10" y="4" width="801" height="527" stroke="#E9E9E9" stroke-width="1" fill="#4949A0" />
+  <line x1="-77" y1="467" x2="119" y2="320" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="119" y1="320" x2="146" y2="332" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="148" y1="332" x2="305" y2="208" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="309" y1="209" x2="336" y2="222" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="336" y1="223" x2="493" y2="99" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="496" y1="99" x2="527" y2="117" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="528" y1="115" x2="712" y2="-25" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="-112" y1="323" x2="550" y2="-67" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="133" y1="307" x2="699" y2="-28" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="-90" y1="353" x2="507" y2="-9" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="-15" y1="240" x2="387" y2="7" stroke="#E5E5E5" stroke-width="50" />
+  <rect x="-113" y="-65" width="442" height="257" stroke="#E5E5E5" stroke-width="50" fill="#E5E5E5" />
+  <line x1="-61" y1="387" x2="581" y2="-4" stroke="#E5E5E5" stroke-width="50" />
+  <line x1="368" y1="286" x2="457" y2="285" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="455" y1="287" x2="372" y2="352" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="460" y1="358" x2="386" y2="425" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="373" y1="353" x2="462" y2="353" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="385" y1="426" x2="361" y2="426" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="477" y1="431" x2="514" y2="284" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="516" y1="283" x2="583" y2="283" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="504" y1="355" x2="571" y2="355" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="481" y1="431" x2="548" y2="431" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="601" y1="432" x2="660" y2="355" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="618" y1="353" x2="633" y2="281" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="637" y1="280" x2="704" y2="280" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="706" y1="282" x2="683" y2="439" stroke="#E9E9E9" stroke-width="20" />
+  <line x1="620" y1="354" x2="658" y2="354" stroke="#E9E9E9" stroke-width="20" />
+</svg>

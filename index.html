@@ -1,0 +1,4006 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Интерактивный тренажер</title>
+<style>
+    * { box-sizing: border-box; }
+  body { zoom: 1.1; font-family: system-ui, sans-serif; background: #F4F5F7; display: flex; flex-direction: column; min-height: 100vh; margin: 0; user-select: none; color: #1E1B2E; }
+  .layout-wrap { display: flex; flex: 1; width: 100%; }
+  /* Левая панель */
+  .sidebar { width: 260px; flex-shrink: 0; background: #D9DADE; padding: 20px 18px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: calc(100vh / 1.1); overflow: hidden; }
+  body.in-quiz .sidebar { display: none; }
+  .emblem-box { width: 100%; aspect-ratio: 0.98 / 0.65; background: #EDEDEF url("Зея.svg") center / cover no-repeat; border: 2px solid #52525B; border-radius: 14px; }
+  .side-label { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+  .recent-list { display: flex; flex-direction: column; gap: 8px; }
+  .recent-item { background: #ECECEE; padding: 12px 16px; border-radius: 10px; font-size: 15px; cursor: pointer; }
+  .recent-item:hover { background: #FFF; }
+  .side-links { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+  .side-links a { text-decoration: none; color: #1E1B2E; font-size: 15px; cursor: pointer; }
+  .side-socials { margin-top: auto; display: flex; gap: 10px; padding-top: 20px; }
+  .soc-stub { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #A1A1AA; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #71717A; cursor: pointer; }
+
+  /* Правая колонка и шапка */
+  .content-col { flex: 1; width: 100%; display: flex; flex-direction: column; min-width: 0; }
+  header {
+    background: #FFF;
+    border-bottom: 1px solid #E2E8F0;
+    height: 58px;                /* Строго фиксируем высоту шапки */
+    max-height: 58px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    position: relative;
+    z-index: 10;
+  }
+
+  #site-logo {
+    display: none;               /* В главном меню логотип внутри шапки скрыт */
+    height: 38px;
+    width: auto;
+    border-radius: 6px;
+  }
+  .creator-workspace {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .creator-main-col {
+    flex: 3;
+    min-width: 0;
+  }
+  .creator-side-col {
+    flex: 1;
+    min-width: 240px;
+    background: #F4F6F8;
+    border: 1px solid #CFD8DC;
+    border-radius: 12px;
+    padding: 12px;
+    position: sticky;
+    top: 16px;
+  }
+  body.dark .creator-side-col {
+    background: #252834;
+    border-color: #2E323E;
+  }
+  #vec-preview {
+    width: 100%;
+    min-height: 110px;
+    max-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFF;
+    border: 1px dashed #B0BEC5;
+    border-radius: 8px;
+    margin: 8px 0;
+    padding: 6px;
+    overflow: hidden;
+  }
+  body.dark #vec-preview {
+    background: #1E2028;
+    border-color: #3E4454;
+  }
+  #vec-preview svg {
+    max-width: 100%;
+    max-height: 165px;
+    height: auto;
+  }
+  @media (max-width: 820px) {
+    .creator-workspace { flex-direction: column; }
+    .creator-side-col { width: 100%; position: static; }
+  }
+  body.in-quiz #site-logo {
+    display: block;              /* Показываем его только внутри самого теста */
+  }
+  .head-in { width: 100%; display: flex; align-items: center; gap: 36px; }
+  .top-nav { display: flex; gap: 36px; }
+  .top-nav a { text-decoration: none; color: #1E1B2E; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .logo-img.in-task { height: 38px; border-radius: 6px; display: none; }
+  body.in-quiz .logo-img.in-task { display: block; }
+  body.in-quiz .top-nav { display: none; }
+
+  /* Главная страница */
+  main { flex: 1; display: flex; flex-direction: column; padding: 28px 36px; gap: 28px; }
+  #menu-view { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 28px; }
+  .search-row { display: flex; gap: 16px; max-width: 680px; }
+  .search-input { flex: 1; background: #D9DADE; border: none; border-radius: 8px; padding: 12px 16px; font-size: 15px; outline: none; }
+  .search-btn { background: #4949A0; color: #FFF; border: none; border-radius: 8px; padding: 0 28px; font-size: 15px; cursor: pointer; }
+  .search-btn { background: #4949A0; color: #FFF; border: none; border-radius: 8px; padding: 0 28px; font-size: 15px; cursor: pointer; }
+  .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+  .cat-card {
+    position: relative;
+    overflow: hidden;
+    background: #4949A0;        /* Вернули ваш цвет #4949A0 */
+    color: #FFF;
+    border-radius: 18px;
+    padding: 20px 24px;
+    min-height: 155px;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s, background .15s;
+  }
+  .cat-card span {
+    position: relative;
+    z-index: 2;               /* Текст всегда поверх картинки */
+    display: block;
+    max-width: 65%;           /* Ограничиваем ширину текста, чтобы не наезжал на иконку */
+  }
+  .cat-card span.ege-title {
+    font-size: 50px;       /* В 2 раза больше, чем базовые 20px */
+    font-weight: 400;      /* Обычное (не жирное) начертание */
+    line-height: 1.1;      /* Аккуратный межстрочный интервал, чтобы не сдвигать карточку */
+  }
+
+  .cat-icon {
+    position: absolute;
+    right: -30px;                 /* Чуть сдвинули к углу, чтобы крупная иконка сидела аккуратно */
+    bottom: 6px;
+    height: 86%;                /* 62% × 1.4 ≈ 86% */
+    width: auto;
+    z-index: 1;
+    pointer-events: none;
+    object-fit: contain;
+  }
+  .section-title { margin: 0 0 16px 0; font-size: 20px; font-weight: 700; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .menu-card { background: #FFF; border-radius: 16px; padding: 20px 22px; min-height: 135px; box-shadow: 0 3px 10px rgba(0,0,0,.05); cursor: pointer; display: flex; flex-direction: column; }
+  .menu-card-title { font-size: 22px; font-weight: 500; margin-bottom: 8px; }
+  .menu-card-meta { font-size: 14px; color: #3F3F46; line-height: 1.45; }
+  footer {
+    width: 100%;
+    text-align: center;
+    padding: 16px;
+    font-size: 13px;
+    opacity: 0.7;
+    margin-top: auto;
+  }
+
+
+  /* --- Стили для паутины (web) --- */
+  .web-board { position: relative; display: flex; justify-content: space-between; gap: 110px; padding: 15px; box-sizing: border-box; }
+  .web-canvas { position: absolute; inset: 0; z-index: 2; }
+  .col { display: flex; flex-direction: column; justify-content: center; gap: 18px; z-index: 3; pointer-events: none; }
+  .col-l { width: 100px; }
+  .col-r { flex: 1; }
+  .card { position: relative; background: #FFF; border-radius: 10px; padding: 15px 22px; box-shadow: 0 3px 6px rgba(0,0,0,.08); text-align: center; cursor: pointer; pointer-events: auto; }
+  .card.active { outline: 2px solid #4949A0; background: #F0F9FF; }
+  .dot { position: absolute; top: 50%; width: 12px; height: 12px; background: #FFF; border: 4px solid #4949A0; border-radius: 50%; transform: translateY(-50%); }
+  .col-l .dot { right: -10px; }
+  .col-r .dot { left: -10px; }
+
+  /* --- Стили для перетаскивания по областям (dnd) --- */
+  .dnd-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; min-height: 54px; padding: 14px; margin-bottom: 14px; background: rgba(255,255,255,.55); border: 2px dashed #CBD5E1; border-radius: 14px; }
+  .dnd-zones { display: flex; background: #DCE5EE; border: 1px solid #C5D1DE; border-radius: 14px; overflow: hidden; min-height: 220px; }
+  .dnd-zone { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px; gap: 12px; transition: background .15s; }
+  .dnd-zone + .dnd-zone { border-left: 1px solid #94A3B8; }
+  .dnd-zone.over, .dnd-bank.over { background: #CFE0F0; }
+  .dnd-title { font-weight: 700; font-size: 16px; color: #1E293B; margin-bottom: 6px; }
+  .drag-item { background: #FFF; border-radius: 10px; padding: 12px 24px; min-width: 140px; text-align: center; font-size: 15px; color: #1E293B; box-shadow: 0 3px 6px rgba(0,0,0,.09); cursor: grab; transition: transform .1s, box-shadow .15s; }
+  .drag-item:active { cursor: grabbing; }
+  .drag-item.ok { outline: 2px solid #00B050; background: #ECFDF5; color: #065F46; }
+  .drag-item.err { outline: 2px solid #E11D48; background: #FFF1F2; color: #9F1239; }
+
+  /* --- Кнопки и результат --- */
+  .btns { display: flex; gap: 12px; }
+  button { padding: 10px 24px; font-size: 15px; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; background: #4949A0; color: #FFF; }
+  button.sec { background: #94A3B8; }
+  #res { width: 100%; max-width: 820px; font-size: 15px; text-align: center; }
+  .ans-box { margin-top: 12px; background: #FFF; padding: 14px 18px; border-radius: 10px; text-align: left; box-shadow: 0 2px 6px rgba(0,0,0,.07); line-height: 1.6; }
+    /* --- Стили для выбора и поля ввода --- */
+  .q-card { background: #FFF; border-radius: 14px; padding: 20px 24px; box-shadow: 0 3px 6px rgba(0,0,0,.08); }
+  .q-title { font-weight: 700; font-size: 16px; color: #1E293B; margin-bottom: 14px; }
+  .opt-list { display: flex; flex-direction: column; gap: 10px; }
+  .opt-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; cursor: pointer; transition: background .15s; }
+  .opt-item:hover { background: #F1F5F9; }
+  .opt-item input { width: 17px; height: 17px; accent-color: #4949A0; cursor: pointer; }
+  .opt-item.ok, .q-input.ok { border-color: #00B050; background: #ECFDF5; color: #065F46; }
+  .opt-item.err, .q-input.err { border-color: #E11D48; background: #FFF1F2; color: #9F1239; }
+  .q-input { width: 100%; max-width: 360px; padding: 10px 14px; font-size: 15px; border: 2px solid #CBD5E1; border-radius: 8px; outline: none; box-sizing: border-box; }
+  .q-input:focus { border-color: #4949A0; }
+    /* --- Стили для текста и изображений --- */
+  .info-txt { background: #FFF; border-radius: 14px; padding: 18px 24px; box-shadow: 0 3px 6px rgba(0,0,0,.08); max-width: 650px; font-size: 16px; color: #1E293B; line-height: 1.5; }
+  .info-img { display: flex; flex-direction: column; align-items: center; background: #FFF; border-radius: 14px; padding: 14px; box-shadow: 0 3px 6px rgba(0,0,0,.08); }
+  .info-img img { max-width: 100%; max-height: 450px; border-radius: 8px; display: block; }
+  .info-svg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #FFF;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 3px 6px rgba(0,0,0,.08);
+    max-width: 100%;
+  }
+  .info-svg svg {
+    max-width: 100%;
+    max-height: 450px;
+    height: auto;
+    display: block;
+  }
+  body.dark .info-svg {
+    background: #1E2028;
+    border-color: #2E323E;
+  }
+  .info-cap { margin-top: 8px; font-size: 14px; color: #64748B; }
+    /* --- Шкала прогресса и навигация карточек --- */
+  .progress-wrap { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 10px; }
+  .progress-bar { width: 100%; height: 8px; background: #CBD5E1; border-radius: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: #4949A0; transition: width .25s; }
+  .nav-dots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .nav-dot { width: 34px; height: 34px; border-radius: 8px; border: 2px solid #CBD5E1; background: #FFF; font-weight: 700; color: #475569; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .nav-dot.cur { border-color: #4949A0; color: #4949A0; transform: scale(1.08); }
+  .nav-dot.ok { background: #ECFDF5; border-color: #00B050; color: #065F46; }
+  .nav-dot.err { background: #FFF1F2; border-color: #E11D48; color: #9F1239; }
+  .slide { width: 100%; display: none; flex-direction: column; align-items: center; gap: 20px; }
+  .slide.active { display: flex; }
+    /* --- Фон при открытии карточки задания --- */
+  /* --- Рандомный фон справа при открытии карточки задания --- */
+  body.in-quiz::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 60vw;
+    height: 100vh;
+    background-image: var(--quiz-bg, url("Fon2.svg"));
+    background-size: var(--quiz-bg-size, contain);
+    background-position: var(--quiz-bg-pos, right center);
+    background-repeat: no-repeat;
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body.in-quiz .content-col {
+    position: relative;
+    z-index: 1;
+  }
+  #quiz-view {
+    align-items: flex-start !important; /* Прижимаем всё к левому краю */
+    padding-left: 5%;                    /* Аккуратный отступ от левого края экрана */
+    box-sizing: border-box;
+  }
+
+  #quiz-view #app,
+  #quiz-view .slide {
+    align-items: flex-start !important;
+  }
+
+  #quiz-view .nav-dots {
+    justify-content: flex-start;         /* Квадратики номеров тоже начинаются слева */
+  }
+
+
+  /* При умеренном увеличении масштаба — уменьшаем иконки и сдвигаем в угол */
+  @media (max-width: 1200px) {
+    .cat-icon {
+      height: 54%;
+      right: -10px;
+      bottom: 8px;
+    }
+    .cat-card span.ege-title {
+      font-size: 32px;
+    }
+  }
+
+  /* При сильном увеличении масштаба — скрываем иконки, чтобы текст не сжимался */
+    /* При сильном увеличении масштаба — скрываем иконки, уменьшаем шрифт и отступы */
+  @media (max-width: 980px) {
+    .cat-icon {
+      display: none;
+    }
+    .cat-card {
+      padding: 16px 14px;   /* Уменьшаем боковые поля, чтобы дать тексту больше места */
+      font-size: 16px;      /* Уменьшаем шрифт с 20px до 16px */
+    }
+    .cat-card span {
+      max-width: 100%;
+    }
+    .cat-card span.ege-title {
+      font-size: 28px;      /* Уменьшаем «ЕГЭ» пропорционально */
+    }
+  }
+  @media (max-width: 980px) {
+    .cat-icon {
+      display: none;
+    }
+    .cat-card {
+      padding: 16px 14px;
+      font-size: clamp(13px, 1.8vw, 17px); /* Плавно сжимается под ширину окна */
+    }
+    .cat-card span {
+      max-width: 100%;
+    }
+    .cat-card span.ege-title {
+      font-size: clamp(20px, 2.8vw, 28px);
+    }
+  }
+  .cat-filter-btn {
+    background: #e5e7eb;
+    color: #111827;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cat-filter-btn.active {
+    background: #4949A0;
+    color: #ffffff;
+  }
+  body.dark .cat-filter-btn:not(.active) {
+    background: #2b2d36;
+    color: #e5e7eb;
+  }
+
+   /* Экстремальный зум (200%+): убираем большую эмблему, ставим карточки в 1 столбец */
+  @media (max-width: 860px) {
+    .layout-wrap { flex-direction: column; }
+    .sidebar { width: 100%; position: static; height: auto; }
+    .emblem-box { display: none; }   /* Прячем большую эмблему, чтобы не занимала весь экран */
+    .cat-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .cat-card {
+      min-height: auto;
+      padding: 16px 20px;
+      font-size: 18px;
+    }
+    .cat-card span.ege-title {
+      font-size: 26px;
+    }
+  }
+  /* --- ТЁМНАЯ ТЕМА --- */
+  body.dark {
+    background-color: #121318;
+    color: #E4E4E7;
+  }
+  body.dark .sidebar { background: #1B1D24; }
+  body.dark .recent-item { background: #262932; color: #E4E4E7; }
+  body.dark .recent-item:hover { background: #313541; }
+  body.dark .side-links a,
+  body.dark .top-nav a,
+  body.dark .section-title,
+  body.dark .menu-card-title,
+  body.dark .q-title,
+  body.dark .dnd-title,
+  body.dark .info-txt { color: #F4F4F5; }
+
+  body.dark header,
+  body.dark footer,
+  body.dark .menu-card,
+  body.dark .q-card,
+  body.dark .info-txt,
+  body.dark .info-img,
+  body.dark .ans-box,
+  body.dark .card {
+    background: #1E2028;
+    border-color: #2E323E;
+    color: #E4E4E7;
+  }
+
+  body.dark .search-input,
+  body.dark .q-input {
+    background: #262932;
+    color: #F4F4F5;
+    border-color: #383D4C;
+  }
+  body.dark .search-input::placeholder { color: #9CA3AF; }
+  body.dark .menu-card-meta,
+  body.dark footer { color: #A1A1AA; }
+
+  /* Элементы внутри тренажёра */
+  body.dark .dnd-bank { background: rgba(30, 32, 40, .6); border-color: #383D4C; }
+  body.dark .dnd-zones { background: #181A20; border-color: #2E323E; }
+  body.dark .dnd-zone + .dnd-zone { border-left-color: #2E323E; }
+  body.dark button.sec {
+    background: #2A2E39;
+    color: #E4E4E7;
+    border: 1px solid #3F4454;
+  }
+  body.dark button.sec:hover:not(:disabled) {
+    background: #363B49;
+  }
+  body.dark button.sec:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  /* Тёмное выделение зоны при перетаскивании карточки */
+  body.dark .dnd-zone.over,
+  body.dark .dnd-bank.over {
+    background: #252A38;
+  }
+  body.dark .drag-item { background: #262932; color: #F4F4F5; }
+  body.dark .opt-item { border-color: #383D4C; }
+  body.dark .opt-item:hover { background: #262932; }
+  body.dark .nav-dot { background: #1E2028; border-color: #383D4C; color: #A1A1AA; }
+  body.dark .progress-bar { background: #2E323E; }
+
+  /* Кнопка-переключатель темы в левом меню */
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ECECEE;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .theme-toggle:hover { background: #FFF; }
+  body.dark .theme-toggle { background: #262932; color: #E4E4E7; }
+  body.dark .theme-toggle:hover { background: #313541; }
+  button.btn-del {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #CFD8DC !important;
+  }
+  button.btn-del:hover {
+    background: #F1F5F9 !important;
+    background-color: #F1F5F9 !important;
+  }
+  body.dark button.btn-del {
+    background: #374151 !important;
+    background-color: #374151 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #4B5563 !important;
+  }
+  body.dark button.btn-del:hover {
+    background: #4B5563 !important;
+    background-color: #4B5563 !important;
+   }
+  button.btn-del {
+   background: #FFFFFF !important;
+   color: #111827 !important;
+   border: 1px solid #CFD8DC !important;
+  }
+  button.btn-del:hover {
+    background: #F1F5F9 !important;
+  }
+  body.dark button.btn-del {
+    background: #374151 !important;
+   color: #FFFFFF !important;
+   border: 1px solid #4B5563 !important;
+  }
+  body.dark button.btn-del:hover {
+   background: #4B5563 !important;
+  }
+  /* Режим редактора карты: убираем лишние отступы main и прячем футер */
+  body.in-map-editor main {
+    padding: 8px 16px !important;
+    gap: 0 !important;
+    overflow: hidden;
+  }
+  body.in-map-editor footer {
+    display: none !important;
+  }
+
+  #creator-map-editor.ed-screen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    /* Делим 100vh на zoom: 1.1 и вычитаем шапку, чтобы всё помещалось без прокрутки */
+    height: calc((100vh / 1.1) - 76px);
+    min-height: 420px;
+    padding: 0;
+    gap: 6px;
+  }
+
+  .ed-top-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .ed-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .ed-title {
+    margin: 0 6px 0 0;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .ed-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  #creator-map-editor .ed-input {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #1E1B2E;
+    border: 1px solid #CBD5E1;
+    outline: none;
+  }
+  #creator-map-editor .ed-input:focus {
+    border-color: #4949A0;
+  }
+  body.dark #creator-map-editor .ed-input {
+    background: #262932;
+    color: #F4F4F5;
+    border-color: #383D4C;
+  }
+  body.dark #creator-map-editor .ed-input::placeholder {
+    color: #9CA3AF;
+  }
+
+  .ed-num { width: 52px; text-align: center; }
+  .ed-desc { width: 100%; }
+
+  .ed-btn-sec, .ed-btn-primary {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  #ed-back-btn { margin-left: auto; }
+
+  #map-ed-stage {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  #ed-world-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .ed-bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    font-size: 13px;
+    gap: 10px;
+  }
+  /* Компактный редактор карты на всю доступную высоту окна */
+  #creator-map-editor.ed-screen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: calc(100vh - 115px);
+    min-height: 480px;
+    padding: 0;
+    gap: 8px;
+  }
+
+  /* Поддержка тёмной и светлой темы для всех полей ввода и кнопок в редакторе карты */
+  #creator-map-editor .ed-input {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #1E1B2E;
+    border: 1px solid #CBD5E1;
+    outline: none;
+  }
+  #creator-map-editor .ed-input:focus {
+    border-color: #4949A0;
+  }
+  body.dark #creator-map-editor .ed-input {
+    background: #262932;
+    color: #F4F4F5;
+    border-color: #383D4C;
+  }
+  body.dark #creator-map-editor .ed-input::placeholder {
+    color: #9CA3AF;
+  }
+</style>
+<style>
+  #map-stage, #map-ed-stage {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Светлая тема: полностью отключаем любые фильтры — остаётся оригинальный чистый вид */
+  body:not(.dark) #map-base-layer,
+  body:not(.dark) #map-base-layer image,
+  body:not(.dark) #ed-map-base-layer,
+  body:not(.dark) #ed-map-base-layer image {
+    filter: none !important;
+  }
+
+  /* Тёмная тема: инвертируем тот самый чистый вид (океан темнеет, материки светлеют) */
+  body.dark #map-base-layer,
+  body.dark #ed-map-base-layer {
+    filter: invert(0.92) !important;
+  }
+  /* Подписи на карте в светлой теме: белый текст, чёрная обводка */
+  body:not(.dark) .map-label-bg {
+    stroke: #111827;
+    fill: none;
+  }
+  body:not(.dark) .map-label-text {
+    fill: #ffffff;
+  }
+
+  /* Подписи на карте в тёмной теме: чёрный текст, белая обводка */
+  body.dark .map-label-bg {
+    stroke: #ffffff;
+    fill: none;
+  }
+  body.dark .map-label-text {
+    fill: #111827;
+  }
+</style>
+
+
+
+</head>
+<body>
+<div class="layout-wrap">
+  <aside class="sidebar">
+    <div class="emblem-box" onclick="goHome()" style="cursor: pointer;" title="На главную"></div>
+
+    <div>
+      <div class="side-label">Последние задания</div>
+      <div class="recent-list" id="recent-list"></div>
+    </div>
+
+    <div class="side-links">
+      <a onclick="openSettings()">Настройки</a>
+      <a onclick="openChat()">Обратная связь</a>
+      <div class="theme-toggle" onclick="toggleTheme()">
+        <span>Тема оформления</span>
+        <span id="theme-icon">☀️</span>
+      </div>
+    </div>
+    
+  </aside>
+
+  <div class="content-col">
+    <header>
+      <div class="head-in">
+        <nav class="top-nav">
+          <a onclick="openCreator()">Креатору</a>
+          <a onclick="openTerms()">Пользовательское соглашение</a>
+          <a onclick="openFeatures()">Возможности</a>
+        </nav>
+        <img id="site-logo" class="logo-img in-task" src="Зея1.svg" alt="ЗЕЯ">
+        <button class="sec" id="btn-menu" style="display:none;padding:7px 14px;font-size:13px;" onclick="openMenu()">Главное меню</button>
+        <div id="auth-controls" style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+          <button id="reg-btn" style="background:transparent;color:#4949A0;border:1.5px solid #4949A0;padding:7px 14px;font-size:14px;" onclick="openAuthModal('register')">Зарегистрироваться</button>
+          <button id="auth-btn" style="background:#4949A0;padding:8px 18px;font-size:14px;" onclick="openAuthModal('login')">Войти</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div id="menu-view">
+        <div class="search-row">
+          <input type="text" class="search-input" id="search-inp" placeholder="Поиск заданий" oninput="filterCards()">
+          <button class="search-btn" onclick="filterCards()">Найти</button>
+        </div>
+        <div class="cat-grid">
+          <div class="cat-card" onclick="openWorldMap()">
+            <span>Карта мира</span>
+            <img class="cat-icon" src="Глобус.svg" alt="Глобус">
+          </div>
+          <div class="cat-card" onclick="openCatalogSection('study')" style="cursor:pointer;">
+            <span>Учебные задания</span>
+            <img class="cat-icon" src="Книги.svg" alt="Книги">
+          </div>
+          <div class="cat-card" onclick="openCatalogSection('olymp')" style="cursor:pointer;">
+            <span>Олимпиады</span>
+            <img class="cat-icon" src="Компас.svg" alt="Компас">
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">Популярные задания</h2>
+          <div class="menu-grid" id="menu-grid"></div>
+        </div>
+      </div>
+      <div id="catalog-view" style="display:none; width:100%; max-width:960px; flex-direction:column; gap:24px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <h2 id="catalog-title" style="margin:0; font-size:24px;">Учебные задания</h2>
+          <button type="button" class="sec" onclick="openMenu()">← На главную</button>
+        </div>
+
+        <div class="search-row">
+          <input id="catalog-search" type="text" class="search-input" placeholder="Поиск заданий" oninput="renderCatalogSection()">
+          <button type="button" class="search-btn" onclick="renderCatalogSection()">Найти</button>
+        </div>
+
+        <div id="catalog-subfilters" style="display:none; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="cat-filter-btn active" data-cat="all" onclick="setCatalogSubfilter('all', this)">Все параграфы</button>
+          <button type="button" class="cat-filter-btn" data-cat="базовый параграф" onclick="setCatalogSubfilter('базовый параграф', this)">Базовый параграф</button>
+          <button type="button" class="cat-filter-btn" data-cat="параграф среднего уровня" onclick="setCatalogSubfilter('параграф среднего уровня', this)">Параграф среднего уровня</button>
+          <button type="button" class="cat-filter-btn" data-cat="параграф высокого уровня" onclick="setCatalogSubfilter('параграф высокого уровня', this)">Параграф высокого уровня</button>
+        </div>
+
+        <div id="catalog-grid" class="menu-grid"></div>
+      </div>
+      <div id="quiz-view" style="display:none;width:100%;max-width:860px;flex-direction:column;gap:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <h2 id="quiz-title" style="margin:0;font-size:24px;"></h2>
+          <button type="button" id="btn-back-editor" class="sec" style="display:none;" onclick="returnToEditor()">← В редактор</button>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="p-fill"></div></div>
+          <div class="nav-dots" id="nav-dots"></div>
+        </div>
+
+        <div id="app" style="width:100%;"></div>
+
+        <div class="btns">
+          <button type="button" class="sec" id="btn-prev" onclick="goSlide(-1)">← Назад</button>
+          <button type="button" onclick="checkCurrent()">Ответить</button>
+          <button type="button" class="sec" id="btn-next" onclick="goSlide(1)">Далее →</button>
+        </div>
+
+        <div id="res"></div>
+
+        <div id="quiz-finish" class="q-card" style="display:none;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:32px 24px;">
+          <h3 style="margin:0;font-size:22px;color:#00B050;">Все задания выполнены верно!</h3>
+          <div id="finish-sub" style="font-size:15px;line-height:1.5;"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" onclick="build()">Пройти заново</button>
+            <button type="button" class="sec" id="btn-finish-back-editor" style="display:none;" onclick="returnToEditor()">← В редактор</button>
+            <button type="button" class="sec" onclick="openMenu()">В главное меню</button>
+          </div>
+        </div>
+      </div>
+
+  <div id="terms-view" style="display:none;width:100%;max-width:760px;flex-direction:column;gap:16px;">
+    <div class="q-card" style="padding:28px 24px;line-height:1.6;font-size:15px;">
+      <h2 style="margin-top:0;">Пользовательское соглашение</h2>
+      <div id="terms-content" style="white-space:pre-wrap;margin-bottom:18px;">Загрузка текста соглашения...</div>
+      <button type="button" onclick="openMenu()" style="background:#4949A0;">Принять и вернуться в меню</button>
+    </div>
+  </div>
+
+<!-- ВКЛАДКА «ВОЗМОЖНОСТИ» (КОТ) -->
+<div id="features-view" style="display:none;width:100%;max-width:1100px;flex-direction:column;align-items:center;gap:20px;">
+    <div class="q-card" style="width:100%;display:flex;align-items:center;justify-content:center;gap:40px;padding:40px 32px;flex-wrap:wrap;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+        <img id="cat-pet-img" src="Кот1.svg" alt="Кот" onclick="petCat()" style="width:480px;max-width:100%;height:auto;cursor:pointer;user-select:none;transition:transform 0.12s ease;">
+        <div id="cat-stage-hint" style="font-size:14px;opacity:.65;">Стадия: 1 / 5 (кликов: 0 / 50)</div>
+      </div>
+
+      <div style="flex:1;min-width:260px;font-size:21px;line-height:1.5;font-weight:500;">
+        Возможно, здесь что-то раньше и было, но всё съел кот. Можете его погладить
+      </div>
+    </div>
+  </div>
+  <!-- НАСТРОЙКИ -->
+  <div id="settings-view" style="display:none;width:100%;max-width:640px;flex-direction:column;gap:18px;">
+    <h2 style="margin:0;">Настройки</h2>
+
+    <!-- 1. Тема оформления -->
+    <div class="q-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div style="font-weight:700;">Тема оформления</div>
+        <div style="font-size:13px;opacity:.75;">Светлая, тёмная или как в системе</div>
+      </div>
+      <select id="set-theme" class="q-input" style="width:auto;min-width:170px;" onchange="changeThemeSetting(this.value)">
+        <option value="system">Системная</option>
+        <option value="light">Светлая</option>
+        <option value="dark">Тёмная</option>
+      </select>
+    </div>
+
+    <!-- 2. Язык интерфейса -->
+    <div class="q-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div style="font-weight:700;">Язык интерфейса</div>
+        <div style="font-size:13px;opacity:.75;">Автоматический перевод кнопок и меню</div>
+      </div>
+      <select id="set-lang" class="q-input" style="width:auto;min-width:170px;" onchange="changeLangSetting(this.value)">
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+        <option value="kk">Қазақша</option>
+        <option value="de">Deutsch</option>
+      </select>
+    </div>
+
+    <!-- 3. Смена ника аккаунта -->
+    <div class="q-card" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="font-weight:700;">Смена ника аккаунта</div>
+      <div id="set-nick-guest" style="font-size:13px;opacity:.75;display:none;">
+        Войдите в аккаунт, чтобы изменить имя пользователя.
+      </div>
+      <div id="set-nick-form" style="display:none;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="set-new-nick" class="q-input" maxlength="24" placeholder="Введите новый ник (2–24 симв.)" style="flex:1;min-width:180px;">
+          <button type="button" id="set-nick-btn" onclick="changeAccountNick()" style="background:#4949A0;">Сохранить ник</button>
+        </div>
+        <div id="set-nick-msg" style="font-size:13px;min-height:18px;"></div>
+      </div>
+    </div>
+  </div>
+  <!-- КАРТА МИРА -->
+  <div id="map-view" style="display:none; width:100%; max-width:none; flex-direction:column; gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2 style="margin:0;">Интерактивная карта мира</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" id="map-only-verified" onchange="renderMapObjects()"> Только проверенные
+        </label>
+        <select id="map-layer-filter" class="q-input" style="width:auto;padding:5px 10px;font-size:13px;" onchange="renderMapObjects()">
+          <option value="all">Все слои</option>
+        </select>
+        <button type="button" class="sec" style="padding:6px 10px;" onclick="zoomMap(1.3)">+</button>
+        <button type="button" class="sec" style="padding:6px 10px;" onclick="zoomMap(0.77)">−</button>
+        <button type="button" class="sec" style="padding:6px 10px;" onclick="resetMapView()">Сброс</button>
+        <button type="button" class="sec" style="padding:6px 12px;" onclick="loadMapData(true)">Обновить кэш</button>
+      </div>
+    </div>
+
+    <div id="map-stage" style="position:relative; width:100%; height:calc(100vh / 1.1 - 155px); min-height:540px; overflow:hidden; border-radius:12px; border:1px solid #cbd5e1; background:#f8fafc;">
+      <svg id="world-svg" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;">
+        <defs>
+          <!-- Светлая тема: светлый океан, тёмно-серые материки (#64748B) -->
+          <filter id="map-filter-light" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="
+              1.6 0 0 0 -0.45
+              0 1.6 0 0 -0.45
+              0 0 1.6 0 -0.45
+             -1   0 0 1  0" />
+          </filter>
+
+          <!-- Тёмная тема: тёмный океан, светлые материки (#CBD5E1) -->
+          <!-- Тёмная тема: тёмный океан, светлые контрастные материки -->
+          <filter id="map-filter-dark" color-interpolation-filters="sRGB">
+            <feComponentTransfer>
+              <feFuncR type="linear" slope="-2.5" intercept="2.25"/>
+              <feFuncG type="linear" slope="-2.5" intercept="2.25"/>
+              <feFuncB type="linear" slope="-2.5" intercept="2.25"/>
+              <feFuncA type="linear" slope="1" intercept="0"/>
+            </feComponentTransfer>
+            <feColorMatrix type="matrix" values="
+              1 0 0 0 0
+              0 1 0 0 0
+              0 0 1 0 0
+              0.85 0 0 0 0.1" />
+          </filter>
+        </defs>
+        <g id="map-viewport">
+          <g id="map-base-layer">
+            <image href="world.svg" x="0" y="0" width="2754" height="1398" />
+          </g>
+          <g id="map-objects-layer"></g> <!-- ЭТОГО СЛОЯ НЕ БЫЛО -->
+        </g>
+        </svg>
+
+      <!-- Всплывающее окно пояснения по двойному клику -->
+      <div id="map-info-popup" class="q-card" style="display:none;position:absolute;bottom:16px;left:16px;max-width:360px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:20;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;">
+          <strong id="map-pop-title" style="font-size:16px;"></strong>
+          <button type="button" class="sec" style="padding:2px 7px;font-size:12px;" onclick="document.getElementById('map-info-popup').style.display='none'">✕</button>
+        </div>
+        <div id="map-pop-meta" style="font-size:12px;opacity:.7;margin-bottom:6px;"></div>
+        <div id="map-pop-desc" style="font-size:14px;line-height:1.45;"></div>
+      </div>
+    </div>
+    <div style="font-size:12px;opacity:.75;">Колесо мыши — масштаб, перетаскивание — обзор, двойной клик по объекту — подробности.</div>
+  </div>
+     <!-- ОБЩИЙ ЧАТ И ОБРАТНАЯ СВЯЗЬ -->
+  <div id="chat-view" style="display:none;width:100%;max-width:760px;flex-direction:column;gap:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="margin:0;">Общий чат и обратная связь</h2>
+      <button type="button" class="sec" onclick="loadChatMessages()">Обновить</button>
+    </div>
+    <div id="chat-messages" class="q-card" style="height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px;">
+      <div style="opacity:.6;text-align:center;">Загрузка сообщений...</div>
+    </div>
+
+    <div id="chat-form-wrap" style="display:none;gap:8px;">
+      <input type="text" id="chat-input" class="q-input" maxlength="500" placeholder="Напишите сообщение или предложение (до 500 симв.)..." style="flex:1;" onkeydown="if(event.key==='Enter') sendChatMessage()">
+      <button type="button" id="chat-send-btn" onclick="sendChatMessage()" style="background:#4949A0;">Отправить</button>
+    </div>
+
+    <div id="chat-guest-note" class="q-card" style="display:none;text-align:center;padding:12px;font-size:14px;">
+      Чтобы писать в чат, <a href="#" onclick="openAuthModal('login');return false;" style="font-weight:700;">войдите</a> или <a href="#" onclick="openAuthModal('register');return false;" style="font-weight:700;">зарегистрируйтесь</a>.
+    </div>
+  </div>
+
+  <div id="creator-view" style="display:none;width:100%;max-width:860px;flex-direction:column;gap:24px;">
+    <!-- Если пользователь не вошёл -->
+    <div id="creator-guest" class="q-card" style="display:none;text-align:center;padding:40px 20px;">
+      <h2 style="margin-top:0;">Кабинет автора (Креатору)</h2>
+      <p style="color:#64748B;margin-bottom:20px;">Войдите или зарегистрируйтесь, чтобы создавать свои тесты и управлять ими.</p>
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <button onclick="openAuthModal('login')" style="background:#4949A0;">Войти</button>
+        <button onclick="openAuthModal('register')" class="sec">Зарегистрироваться</button>
+      </div>
+    </div>
+
+    <!-- Кабинет авторизованного автора -->
+    <div id="creator-cabinet" style="display:none;flex-direction:column;gap:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <h2 style="margin:0;">Мои тесты (<span id="creator-author-name"></span>)</h2>
+        <button onclick="toggleNewTestEditor(true)" style="background:#4949A0;">+ Создать новый тест</button>
+        <button type="button" class="sec" onclick="openMapEditor()">+ Добавить объект на карту</button>
+      </div>
+      <div class="menu-grid" id="creator-tests-grid"></div>
+    </div>
+  <div id="creator-map-editor" class="ed-screen" style="display:none;">
+    <!-- Компактная верхняя панель -->
+    <div class="ed-top-bar">
+      <div class="ed-row">
+        <h2 class="ed-title">Новый объект на карте</h2>
+        <div class="ed-controls">
+          <select id="m-ed-type" class="ed-input" onchange="resetDraftMapObject()">
+            <option value="point">Точечный (чёрная точка)</option>
+            <option value="line">Линейный (река / граница)</option>
+            <option value="poly">Полигональный (область / озеро)</option>
+          </select>
+          <input id="m-ed-layer" type="text" list="m-ed-layers-list" class="ed-input" placeholder="Слой (например: Реки мира)">
+          <datalist id="m-ed-layers-list"></datalist>
+          <select id="ed-bg-layer-filter" class="ed-input" onchange="renderEditorBgObjects()">
+            <option value="none">Фон: без слоёв</option>
+            <option value="all">Фон: все слои</option>
+          </select>
+
+          <input id="m-ed-name" type="text" class="ed-input" placeholder="Название (например: Эльбрус)" oninput="renderDraftMapObject()">
+          <input id="m-ed-diff" type="number" class="ed-input ed-num" value="3" min="1" max="10" title="Сложность (1–10)">
+          <button id="m-ed-clear" type="button" class="sec ed-btn-sec" onclick="resetDraftMapObject()">Очистить точки</button>
+          <button id="ed-back-btn" type="button" class="sec ed-btn-sec" onclick="closeMapEditor()">← Назад к моим тестам</button>
+        </div>
+      </div>
+      <div class="ed-row">
+        <input id="m-ed-desc" type="text" class="ed-input ed-desc" maxlength="200" placeholder="Краткое пояснение (высота, факты, до 200 симв.)">
+      </div>
+    </div>
+
+    <!-- Максимально большая область карты -->
+    <div id="map-ed-stage">
+      <svg id="ed-world-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2754 1398" preserveAspectRatio="xMidYMid meet">
+        <g id="ed-map-viewport">
+          <g id="ed-map-base-layer">
+            <image href="world.svg" x="0" y="0" width="2754" height="1398" />
+          </g>
+          <g id="ed-map-bg-objects-layer" opacity="0.35" style="pointer-events:none;"></g>
+          <g id="ed-map-draft-layer"></g>
+        </g>
+
+      </svg>
+    </div>
+
+    <!-- Компактная нижняя панель -->
+    <div class="ed-bottom-bar">
+      <span id="m-ed-hint">Кликните на карту, чтобы поставить точку. Колёсико — масштаб, перетаскивание — обзор.</span>
+      <button id="m-ed-save" type="button" class="ed-btn-primary" onclick="saveMapObject()">Сохранить объект в таблицу</button>
+    </div>
+  </div>
+
+  <!-- Визуальный редактор нового теста -->
+    <div id="creator-editor" style="display:none;margin-top:16px;border-top:2px dashed #CFD8DC;padding-top:16px;">
+      <div class="creator-workspace">
+
+        <!-- ЛЕВАЯ КОЛОНКА: ОСНОВНОЙ КОНСТРУКТОР -->
+        <div class="creator-main-col">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 id="ed-editor-title" style="margin:0;">Создать новый тест</h3>
+
+            <span id="ed-char-count" style="font-size:12px;color:#78909C;">0 / 49 000 симв.</span>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <input type="text" id="ed-title" class="q-input" placeholder="Название теста (например: Столицы мира)" maxlength="100" style="flex:2;min-width:200px;">
+            <select id="ed-cat" class="q-input" style="flex:1;min-width:150px;">
+              <option value="Базовые задачи">Базовые задачи</option>
+              <option value="Задачи среднего уровня">Задачи среднего уровня</option>
+              <option value="Задачи высокого уровня">Задачи высокого уровня</option>
+              <option value="Базовый параграф">Базовый параграф</option>
+              <option value="Параграф среднего уровня">Параграф среднего уровня</option>
+              <option value="Параграф высокого уровня">Параграф высокого уровня</option>
+            </select>
+          </div>
+
+          <div style="font-size:13px;font-weight:700;margin:10px 0 6px;">Блоки теста (вопросы, теория, разделители слайдов):</div>
+          <div id="ed-blocks"></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('txt')">+ Текст</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('img')">+ Картинка</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('svg')">+ SVG-изображение</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('one')">+ Один ответ</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('many')">+ Несколько ответов</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('inp')">+ Ввод текста</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('dnd')">+ Распределение</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;" onclick="addEdBlock('web')">+ Паутина</button>
+            <button type="button" class="sec" style="padding:7px 12px;font-size:13px;background:#FFF3E0;color:#E65100;" onclick="addEdBlock('end')">— Новый слайд —</button>
+          </div>
+
+          <div id="ed-msg" style="font-size:13px;min-height:18px;margin-bottom:8px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="ed-save-btn" onclick="publishTest()">Опубликовать тест в таблицу</button>
+            <button type="button" class="sec" onclick="previewCreatedTest()">Предпросмотр</button>
+          </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: ВЕКТОРИЗАТОР КАРТИНОК -->
+        <div class="creator-side-col">
+          <div style="font-weight:700;font-size:14px;margin-bottom:6px;">Картинка → Код (до 10 000)</div>
+
+          <select id="vec-mode" class="q-input" style="width:100%;padding:6px 8px;font-size:12px;margin-bottom:8px;">
+            <option value="webp">Растр (WebP Base64 — для фото)</option>
+            <option value="svg">Вектор (SVG — для схем и лого)</option>
+          </select>
+
+            <input type="file" id="vec-file" accept="image/*" style="display:none;" onchange="handleVectorizeFile(this)">
+          <button type="button" class="sec" style="width:100%;padding:8px;font-size:13px;" onclick="document.getElementById('vec-file').click()">Выбрать картинку</button>
+
+          <div id="vec-preview">
+            <span style="font-size:12px;opacity:.6;text-align:center;">Здесь появится превью</span>
+          </div>
+
+          <div id="vec-info" style="font-size:12px;margin-bottom:8px;opacity:.85;">Символов: 0 / 10 000</div>
+
+          <div id="vec-actions" style="display:none;flex-direction:column;gap:6px;">
+            <button type="button" style="width:100%;padding:8px;font-size:13px;" onclick="insertVecToTest()">+ Вставить блоком в тест</button>
+            <button type="button" class="sec" style="width:100%;padding:7px;font-size:12px;" onclick="copyVecCode()">Скопировать код</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  </main>
+  <footer>© 2026 ЗЕЯ — интерактивный географический тренажер</footer>
+</div>
+
+<script src="ImageTracer.js"></script>
+<script src="terms.js"></script>
+<script src="world.js"></script>
+<script>
+let currentCatalogMode = 'study'; // 'study' | 'olymp'
+let currentCatalogSubfilter = 'all';
+
+const STUDY_CATEGORIES = [
+  'базовый параграф',
+  'параграф среднего уровня',
+  'параграф высокого уровня'
+];
+
+// Расчёт «статусности»: рейтинг + крупный штраф за неоценённую сложность
+function getTaskStatusScore(t) {
+  const rawDiff = String(t.difficulty || t.diff || '').trim().toLowerCase();
+  const isUnratedDiff = !rawDiff || rawDiff === 'не оценено' || rawDiff === 'нет' || rawDiff === '—' || rawDiff === '-';
+
+  const rawRating = Number(t.rating);
+  const ratingVal = Number.isFinite(rawRating) ? rawRating : 0;
+
+  // Основной вес — рейтинг, но неоценённая сложность отнимает 10 000 баллов статусности
+  let score = ratingVal * 100;
+  if (isUnratedDiff) {
+    score -= 10000;
+  }
+  return score;
+}
+
+function openCatalogSection(mode) {
+  currentCatalogMode = mode;
+  currentCatalogSubfilter = 'all';
+
+  stopCatPurr();
+  ['menu-view', 'quiz-view', 'map-view', 'creator-view', 'chat-view', 'settings-view', 'terms-view', 'features-view'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.body.classList.remove('in-quiz', 'in-map-editor');
+
+  const btnMenu = document.getElementById('btn-menu');
+  if (btnMenu) btnMenu.style.display = 'block';
+
+  const view = document.getElementById('catalog-view');
+  const title = document.getElementById('catalog-title');
+  const subfilters = document.getElementById('catalog-subfilters');
+  const searchInput = document.getElementById('catalog-search');
+
+  if (searchInput) searchInput.value = '';
+
+  if (mode === 'study') {
+    if (title) title.textContent = 'Учебные задания';
+    if (subfilters) {
+      subfilters.style.display = 'flex';
+      subfilters.querySelectorAll('.cat-filter-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.cat === 'all');
+      });
+    }
+  } else {
+    if (title) title.textContent = 'Олимпиады';
+    if (subfilters) subfilters.style.display = 'none';
+  }
+
+  if (view) view.style.display = 'flex';
+  renderCatalogSection();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setCatalogSubfilter(cat, btn) {
+  currentCatalogSubfilter = cat;
+  document.querySelectorAll('#catalog-subfilters .cat-filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderCatalogSection();
+}
+
+function renderCatalogSection() {
+  const grid = document.getElementById('catalog-grid');
+  if (!grid) return;
+
+  const q = (document.getElementById('catalog-search')?.value || '').trim().toLowerCase();
+
+  const filtered = loadedTasksMeta
+    .filter(item => {
+      const cat = String(item.category || '').trim().toLowerCase();
+
+      if (currentCatalogMode === 'study') {
+        if (!STUDY_CATEGORIES.includes(cat)) return false;
+        if (currentCatalogSubfilter !== 'all' && cat !== currentCatalogSubfilter) return false;
+      } else {
+        if (cat !== 'задачи высокого уровня') return false;
+      }
+
+      if (q) {
+        const titleMatch = String(item.title || '').toLowerCase().includes(q);
+        const authorMatch = String(item.author || '').toLowerCase().includes(q);
+        if (!titleMatch && !authorMatch) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => getTaskStatusScore(b) - getTaskStatusScore(a));
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div style="color:#64748B;">Задания не найдены</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(item => `
+    <div class="menu-card" onclick="openTestById('${item.id}')">
+      <div style="font-size:12px;color:#4949A0;font-weight:600;margin-bottom:4px;">${item.category}</div>
+      <div class="menu-card-title">${item.title}</div>
+      <div class="menu-card-meta">
+        Автор: ${item.author}<br>
+        Сложность: ${item.difficulty}<br>
+        Рейтинг: ${item.rating}
+      </div>
+    </div>
+  `).join('');
+}
+
+
+const MAP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwvJU95iBpF2OCZtpGTV-6gfbPWSkLazK2u0Ly5SAUWTugmsA-QYRCKmEuh7Upwk4k7xA/exec";
+let MAP_OBJECTS = [];
+let mapBaseLoaded = false;
+let mapView = { x: 0, y: 0, scale: 1 };
+let draftCoords = [];
+
+// 1. Загрузка подложки world.svg (Робинсон) из папки проекта
+async function ensureBaseWorldSvg() {
+  if (mapBaseLoaded) return;
+  try {
+    let txt = window.WORLD_SVG || '';
+    if (!txt) {
+      const resp = await fetch('world.svg');
+      txt = await resp.text();
+    }
+    const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+    const srcSvg = doc.querySelector('svg');
+    if (!srcSvg) return;
+
+    let vb = srcSvg.getAttribute('viewBox');
+    if (!vb) {
+      const w = parseFloat(srcSvg.getAttribute('width')) || 2754;
+      const h = parseFloat(srcSvg.getAttribute('height')) || 1398;
+      vb = `0 0 ${w} ${h}`;
+    }
+    document.getElementById('world-svg').setAttribute('viewBox', vb);
+    document.getElementById('ed-world-svg').setAttribute('viewBox', vb);
+
+    const inner = srcSvg.innerHTML;
+    if (inner.trim()) {
+      document.getElementById('map-base-layer').innerHTML = inner;
+      document.getElementById('ed-map-base-layer').innerHTML = inner;
+    }
+    mapBaseLoaded = true;
+  } catch (e) {
+    // Если открыто с диска через file://, остаётся встроенный тег <image href="world.svg" />
+  }
+}
+
+let mapCategoryFilter = 'all';
+let selectedMapObject = null;
+function updateMapLayersUI() {
+  const layers = [...new Set(
+    MAP_OBJECTS.map(o => String(o.layer || '').trim()).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, 'ru'));
+
+  // 1. Выпадающий список в режиме просмотра
+  const sel = document.getElementById('map-layer-filter');
+  if (sel) {
+    const prev = sel.value || 'all';
+    sel.innerHTML = '<option value="all">Все слои</option>' +
+      layers.map(l => `<option value="${l.replace(/"/g, '&quot;')}">${l}</option>`).join('');
+    if (layers.includes(prev)) sel.value = prev;
+  }
+
+  // 2. Автоподсказки в редакторе
+  const dl = document.getElementById('m-ed-layers-list');
+  if (dl) {
+    dl.innerHTML = layers.map(l => `<option value="${l.replace(/"/g, '&quot;')}"></option>`).join('');
+  }
+
+  // 3. Выбор фонового слоя в редакторе
+  const edBgSel = document.getElementById('ed-bg-layer-filter');
+  if (edBgSel) {
+    const prevBg = edBgSel.value || 'none';
+    edBgSel.innerHTML = '<option value="none">Фон: без слоёв</option>' +
+      '<option value="all">Фон: все слои</option>' +
+      layers.map(l => `<option value="${l.replace(/"/g, '&quot;')}">Фон: ${l}</option>`).join('');
+    if (prevBg === 'all' || layers.includes(prevBg)) edBgSel.value = prevBg;
+  }
+}
+
+
+
+// 2. Загрузка объектов с кэшированием в localStorage
+async function loadMapData(forceRefresh = false) {
+  await ensureBaseWorldSvg();
+  const cached = localStorage.getItem('zeya_map_cache');
+  if (cached && !forceRefresh) {
+    try {
+      MAP_OBJECTS = JSON.parse(cached);
+      updateMapLayersUI(); // <-- ДОБАВИТЬ ЭТУ СТРОКУ
+      renderMapObjects();
+      return;
+    } catch (e) {}
+  }
+  try {
+    const resp = await fetch(MAP_SCRIPT_URL);
+    const data = await resp.json();
+    if (Array.isArray(data)) {
+      MAP_OBJECTS = data;
+      localStorage.setItem('zeya_map_cache', JSON.stringify(data));
+      updateMapLayersUI(); // <-- И ЭТУ СТРОКУ
+      renderMapObjects();
+    }
+  } catch (e) {
+    console.error('Ошибка загрузки объектов карты', e);
+  }
+}
+
+function getFilteredMapObjects() {
+  const q = (document.getElementById('map-search')?.value || '').trim().toLowerCase();
+  const selectedLayer = document.getElementById('map-layer-filter')?.value || 'all';
+
+  return MAP_OBJECTS.filter(o => {
+    if (selectedLayer !== 'all' && String(o.layer || '').trim() !== selectedLayer) return false;
+    if (mapCategoryFilter !== 'all' && o.category !== mapCategoryFilter) return false;
+    if (q && !String(o.name || '').toLowerCase().includes(q) && !String(o.category || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+// Превращает массив точек [[x,y], ...] в сглаженный SVG path (d)
+function buildSmoothPath(coords, closed = false) {
+  if (!coords || coords.length === 0) return '';
+  if (coords.length === 1) return `M ${coords[0][0]},${coords[0][1]}`;
+  if (coords.length === 2) {
+    return `M ${coords[0][0]},${coords[0][1]} L ${coords[1][0]},${coords[1][1]}` + (closed ? ' Z' : '');
+  }
+
+  // Убираем дублирующую конечную точку при замыкании
+  let pts = coords.slice();
+  if (closed && pts.length > 2) {
+    const first = pts[0], last = pts[pts.length - 1];
+    if (Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.5) {
+      pts.pop();
+    }
+  }
+
+  const n = pts.length;
+  const tension = 0.25; // Коэффициент сглаживания (0.2 - мягко, 0.35 - сильнее)
+  let d = `M ${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)}`;
+
+  const getPt = (i) => {
+    if (closed) return pts[(i + n) % n];
+    return pts[Math.max(0, Math.min(n - 1, i))];
+  };
+
+  const count = closed ? n : n - 1;
+  for (let i = 0; i < count; i++) {
+    const p0 = getPt(i - 1);
+    const p1 = getPt(i);
+    const p2 = getPt(i + 1);
+    const p3 = getPt(i + 2);
+
+    const cp1x = p1[0] + (p2[0] - p0[0]) * tension;
+    const cp1y = p1[1] + (p2[1] - p0[1]) * tension;
+    const cp2x = p2[0] - (p3[0] - p1[0]) * tension;
+    const cp2y = p2[1] - (p3[1] - p1[1]) * tension;
+
+    d += ` C ${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`;
+  }
+
+  if (closed) d += ' Z';
+  return d;
+}
+
+// 3. Отрисовка объектов + защита от наложения подписей
+function renderMapObjects() {
+  const layer = document.getElementById('map-objects-layer');
+  if (!layer) return;
+  const SVG_NS = layer.namespaceURI;
+  layer.innerHTML = '';
+
+  const list = getFilteredMapObjects();
+  const s = 1 / Math.max(mapView.scale, 0.25);
+
+  list.forEach(obj => {
+    let coords = obj.coords;
+    if (typeof coords === 'string') {
+      try { coords = JSON.parse(coords); } catch (e) { return; }
+    }
+    if (!Array.isArray(coords) || !coords.length) return;
+
+    // Приводим все координаты к числам (уже внутри цикла!)
+    coords = coords.map(p => [Number(p[0]), Number(p[1])]);
+
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.style.cursor = 'pointer';
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (typeof selectMapObject === 'function') selectMapObject(obj);
+    });
+
+    const isSelected = selectedMapObject && String(selectedMapObject.id) === String(obj.id);
+    const color = isSelected ? '#dc2626' : (obj.color || '#4949A0');
+    const type = String(obj.type || '').toLowerCase().trim();
+    let labelPos = coords[0];
+    let isArea = false;
+
+    if (type === 'point') {
+      const [x, y] = coords[0];
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', x);
+      c.setAttribute('cy', y);
+      c.setAttribute('r', (isSelected ? 7 : 5) * s);
+      c.setAttribute('fill', color);
+      c.setAttribute('stroke', '#ffffff');
+      c.setAttribute('stroke-width', 2 * s);
+      g.appendChild(c);
+    } else if (type === 'line') {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', buildSmoothPath(coords, false));
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', (isSelected ? 4.5 : 3) * s);
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      g.appendChild(path);
+      labelPos = coords[Math.floor(coords.length / 2)];
+    } else if (type === 'poly' || type === 'polygon' || type === 'area' || type === 'region' || type === 'область') {
+      isArea = true;
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', buildSmoothPath(coords, true));
+      path.setAttribute('fill', color);
+      path.setAttribute('fill-opacity', isSelected ? '0.35' : '0.22');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', (isSelected ? 3 : 2) * s);
+      path.setAttribute('stroke-linejoin', 'round');
+      g.appendChild(path);
+
+      const sum = coords.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1]], [0, 0]);
+      labelPos = [sum[0] / coords.length, sum[1] / coords.length];
+    }
+
+    if (mapView.scale >= 0.8 || isSelected) {
+      const lx = isArea ? labelPos[0] : labelPos[0] + 7 * s;
+      const ly = isArea ? labelPos[1] : labelPos[1] + 4 * s;
+      const anchor = isArea ? 'middle' : 'start';
+
+      const bg = document.createElementNS(SVG_NS, 'text');
+      bg.setAttribute('class', 'map-label-bg');
+      bg.setAttribute('x', lx);
+      bg.setAttribute('y', ly);
+      bg.setAttribute('text-anchor', anchor);
+      bg.setAttribute('font-size', 12 * s);
+      bg.setAttribute('font-weight', '600');
+      bg.setAttribute('stroke-width', 3 * s);
+      bg.setAttribute('stroke-linejoin', 'round');
+      bg.textContent = obj.name || '';
+      g.appendChild(bg);
+
+      const txt = document.createElementNS(SVG_NS, 'text');
+      txt.setAttribute('class', 'map-label-text');
+      txt.setAttribute('x', lx);
+      txt.setAttribute('y', ly);
+      txt.setAttribute('text-anchor', anchor);
+      txt.setAttribute('font-size', 12 * s);
+      txt.setAttribute('font-weight', '600');
+      txt.textContent = obj.name || '';
+      g.appendChild(txt);
+    }
+
+    layer.appendChild(g);
+  });
+}
+
+
+
+// 4. Панорамирование и зум основной карты
+function applyMapTransform() {
+  const vp = document.getElementById('map-viewport');
+  if (vp) {
+    vp.setAttribute('transform', `translate(${mapView.x}, ${mapView.y}) scale(${mapView.scale})`);
+  }
+  renderMapObjects();
+}
+function zoomMap(factor, clientX, clientY) {
+  const stage = document.getElementById('map-stage');
+  const svg = document.getElementById('world-svg');
+  if (!stage || !svg) return;
+
+  if (clientX === undefined || clientY === undefined) {
+    const r = stage.getBoundingClientRect();
+    clientX = r.left + r.width / 2;
+    clientY = r.top + r.height / 2;
+  }
+
+  const oldScale = mapView.scale;
+  const minScale = getMinMapScale();
+  const maxScale = getMaxMapScale();
+  const newScale = Math.min(maxScale, Math.max(minScale, oldScale * factor));
+  if (newScale === oldScale) return;
+
+  const pt = svg.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  const ctm = svg.getScreenCTM();
+  const svgPt = ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+
+  const worldX = (svgPt.x - mapView.x) / oldScale;
+  const worldY = (svgPt.y - mapView.y) / oldScale;
+
+  mapView.x = svgPt.x - worldX * newScale;
+  mapView.y = svgPt.y - worldY * newScale;
+  mapView.scale = newScale;
+
+  applyMapTransform();
+}
+function getMinMapScale() {
+  const svg = document.getElementById('world-svg');
+  if (!svg) return 0.15;
+  const vb = svg.viewBox.baseVal;
+  if (!vb || !vb.width || !vb.height) return 0.15;
+  const r = svg.getBoundingClientRect();
+  const fitX = r.width / vb.width;
+  const fitY = r.height / vb.height;
+  return Math.min(fitX, fitY) * 0.4; // Было 0.9 — теперь можно отдалить карту ещё более чем в 2 раза
+}
+function resetMapView() {
+  const svg = document.getElementById('world-svg');
+  const vb = svg?.viewBox.baseVal;
+  if (vb && vb.width && vb.height) {
+    const r = svg.getBoundingClientRect();
+    const fit = Math.min(r.width / vb.width, r.height / vb.height);
+    mapView = { x: 0, y: 0, scale: fit };
+  } else {
+    mapView = { x: 0, y: 0, scale: 1 };
+  }
+  applyMapTransform();
+}
+function getMaxMapScale() {
+  const svg = document.getElementById('world-svg');
+  const vb = svg?.viewBox.baseVal;
+  if (!vb || !vb.width || !vb.height) return 48;
+  const r = svg.getBoundingClientRect();
+  const fit = Math.min(r.width / vb.width, r.height / vb.height);
+  return fit * 160; // 160× от вписанного вида
+}
+(function initMapPanZoom() {
+  const stage = document.getElementById('map-stage');
+  const svg = document.getElementById('world-svg');
+  if (!stage || !svg) return;
+
+  let dragging = false;
+  let sx = 0, sy = 0;
+  let lastScale = 1;
+  let lastClientX = 0, lastClientY = 0;
+
+  // Коэффициент перевода пикселей экрана в единицы viewBox
+  function getViewBoxRatio() {
+    const vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width || !vb.height) return 1;
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return 1;
+    return Math.min(r.width / vb.width, r.height / vb.height);
+  }
+
+  // Масштаб, при котором карта целиком вписывается в окно
+  function getFitScale() {
+    const vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width || !vb.height) return 1;
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return 1;
+    return Math.min(r.width / vb.width, r.height / vb.height);
+  }
+
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    // Зум относительно курсора
+    zoomMap(e.deltaY < 0 ? 1.2 : 0.83, e.clientX, e.clientY);
+  }, { passive: false });
+
+  stage.addEventListener('mousedown', e => {
+    if (e.target.closest('#map-info-popup')) return;
+    dragging = true;
+    sx = e.clientX;
+    sy = e.clientY;
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
+    lastScale = mapView.scale;
+    stage.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+
+    if (mapView.scale !== lastScale) {
+      sx = lastClientX;
+      sy = lastClientY;
+      lastScale = mapView.scale;
+    }
+
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    sx = e.clientX;
+    sy = e.clientY;
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
+
+    const k = getViewBoxRatio();
+    const fit = getFitScale();
+
+    // Во сколько раз текущий масштаб больше вписанного
+    const ratio = mapView.scale / fit;
+    const speed = Math.max(1, ratio); // при scale=117, fit=0.733 → speed=160
+    mapView.x += dx / k / mapView.scale * speed;
+    mapView.y += dy / k / mapView.scale * speed;
+
+    const vp = document.getElementById('map-viewport');
+    if (vp) {
+      vp.setAttribute('transform',
+        `translate(${mapView.x}, ${mapView.y}) scale(${mapView.scale})`);
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+    stage.style.cursor = 'grab';
+  });
+})();
+function getFitScale() {
+  const svg = document.getElementById('world-svg');
+  const vb = svg?.viewBox.baseVal;
+  if (!vb || !vb.width || !vb.height) return 1;
+  const r = svg.getBoundingClientRect();
+  return Math.min(r.width / vb.width, r.height / vb.height);
+}
+function openWorldMap() {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  stopCatPurr();
+  ['menu-view', 'quiz-view', 'creator-view', 'chat-view', 'settings-view', 'terms-view', 'features-view'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  document.getElementById('map-view').style.display = 'flex';
+  loadMapData(false).then(() => {
+    // После загрузки подложки и объектов — вписать карту в окно
+    resetMapView();
+  });
+}
+
+// 5. Редактор добавления объектов в разделе «Креатору»
+async function openMapEditor() {
+  await ensureBaseWorldSvg();
+  if (!MAP_OBJECTS.length) {
+    try {
+      const cached = JSON.parse(localStorage.getItem('zeya_map_cache') || '[]');
+      if (Array.isArray(cached)) MAP_OBJECTS = cached;
+    } catch (e) {}
+  }
+  document.body.classList.add('in-map-editor');
+  const view = document.getElementById('creator-view');
+  if (view) view.style.maxWidth = '100%';
+  document.getElementById('creator-cabinet').style.display = 'none';
+  document.getElementById('creator-map-editor').style.display = 'flex';
+  window.scrollTo(0, 0);
+  resetDraftMapObject();
+  renderEditorBgObjects();
+}
+
+function closeMapEditor() {
+  document.body.classList.remove('in-map-editor');
+  const view = document.getElementById('creator-view');
+  if (view) view.style.maxWidth = '860px';
+  document.getElementById('creator-map-editor').style.display = 'none';
+  document.getElementById('creator-cabinet').style.display = 'flex';
+}
+function resetDraftMapObject() {
+  draftCoords = [];
+  renderDraftMapObject();
+  const type = document.getElementById('m-ed-type').value;
+  document.getElementById('m-ed-hint').textContent =
+    type === 'point' ? 'Кликните на карту, чтобы поставить точку.' : 'Кликайте по карте, чтобы добавлять вершины линии/полигона.';
+}
+window.edDragVertexIdx = null;
+window.edScale = 1;
+
+function initMapEditor() {
+  const svg = document.getElementById('ed-world-svg');
+  const viewport = document.getElementById('ed-map-viewport');
+  if (!svg || !viewport) return;
+
+  let scale = 1;
+  const minScale = 0.15;
+  const maxScale = 25;
+  let panX = 0;
+  let panY = 0;
+  let isPanning = false;
+  let hasMoved = false;
+  let startX = 0;
+  let startY = 0;
+
+  function updateTransform() {
+    window.edScale = scale;
+    viewport.setAttribute('transform', `translate(${panX}, ${panY}) scale(${scale})`);
+    if (typeof renderEditorBgObjects === 'function') renderEditorBgObjects();
+    if (typeof renderDraftMapObject === 'function') renderDraftMapObject();
+  }
+
+  function getSvgPoint(clientX, clientY) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = viewport.getScreenCTM();
+    return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+  }
+
+  // Отключаем стандартное меню браузера по ПКМ на карте редактора
+  svg.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Зум колёсиком относительно курсора
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    const newScale = Math.min(Math.max(scale * zoomFactor, minScale), maxScale);
+    const mousePt = getSvgPoint(e.clientX, e.clientY);
+
+    panX += mousePt.x * (scale - newScale);
+    panY += mousePt.y * (scale - newScale);
+    scale = newScale;
+    updateTransform();
+  }, { passive: false });
+
+  // Перетаскивание карты зажатием мыши
+  svg.addEventListener('mousedown', (e) => {
+    if (window.edDragVertexIdx !== null) return;
+    if (e.button !== 0 && e.button !== 2) return;
+    isPanning = true;
+    hasMoved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    // 1. Если зажата вершина — двигаем её
+    if (window.edDragVertexIdx !== null && draftCoords[window.edDragVertexIdx]) {
+      const pt = getSvgPoint(e.clientX, e.clientY);
+      draftCoords[window.edDragVertexIdx] = [+pt.x.toFixed(1), +pt.y.toFixed(1)];
+      renderDraftMapObject();
+      return;
+    }
+
+    // 2. Иначе — панорамирование карты
+    if (!isPanning) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
+
+    if (hasMoved) {
+      const ctm = svg.getScreenCTM();
+      const ratio = (ctm ? ctm.a : 1) * scale;
+      panX += dx / ratio;
+      panY += dy / ratio;
+      startX = e.clientX;
+      startY = e.clientY;
+      updateTransform();
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    // Завершаем перетаскивание вершины
+    if (window.edDragVertexIdx !== null) {
+      window.edDragVertexIdx = null;
+      renderDraftMapObject();
+      return;
+    }
+
+    if (!isPanning) return;
+    isPanning = false;
+
+    // Клик без перетаскивания — добавляем новую координату
+    if (!hasMoved && e.button === 0) {
+      const pt = getSvgPoint(e.clientX, e.clientY);
+      const coord = [+pt.x.toFixed(1), +pt.y.toFixed(1)];
+      const type = document.getElementById('m-ed-type')?.value || 'point';
+
+      if (type === 'point') {
+        draftCoords = [coord];
+      } else {
+        draftCoords.push(coord);
+      }
+      renderDraftMapObject();
+    }
+  });
+}
+
+initMapEditor();
+function renderEditorBgObjects() {
+  const layer = document.getElementById('ed-map-bg-objects-layer');
+  if (!layer) return;
+  const SVG_NS = layer.namespaceURI;
+  layer.innerHTML = '';
+
+  const filterVal = document.getElementById('ed-bg-layer-filter')?.value || 'none';
+  if (filterVal === 'none' || !Array.isArray(MAP_OBJECTS)) return;
+
+  const currentScale = window.edScale || 1;
+  const s = 1 / Math.max(currentScale, 0.25);
+
+  const list = MAP_OBJECTS.filter(o => {
+    if (filterVal === 'all') return true;
+    return String(o.layer || '').trim() === filterVal;
+  });
+
+  list.forEach(obj => {
+    let coords = obj.coords;
+    if (typeof coords === 'string') {
+      try { coords = JSON.parse(coords); } catch (e) { return; }
+    }
+    if (!Array.isArray(coords) || !coords.length) return;
+    coords = coords.map(p => [Number(p[0]), Number(p[1])]);
+
+    const color = obj.color || '#4949A0';
+    const type = String(obj.type || '').toLowerCase().trim();
+    let labelPos = coords[0];
+    let isArea = false;
+
+    if (type === 'point') {
+      const [x, y] = coords[0];
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', x);
+      c.setAttribute('cy', y);
+      c.setAttribute('r', 5 * s);
+      c.setAttribute('fill', color);
+      c.setAttribute('stroke', '#ffffff');
+      c.setAttribute('stroke-width', 1.5 * s);
+      layer.appendChild(c);
+    } else if (type === 'line') {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', buildSmoothPath(coords, false));
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', 2.5 * s);
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      layer.appendChild(path);
+      labelPos = coords[Math.floor(coords.length / 2)];
+    } else if (type === 'poly' || type === 'polygon' || type === 'area' || type === 'region' || type === 'область') {
+      isArea = true;
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', buildSmoothPath(coords, true));
+      path.setAttribute('fill', color);
+      path.setAttribute('fill-opacity', '0.2');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', 1.8 * s);
+      path.setAttribute('stroke-linejoin', 'round');
+      layer.appendChild(path);
+
+      const sum = coords.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1]], [0, 0]);
+      labelPos = [sum[0] / coords.length, sum[1] / coords.length];
+    }
+
+    if (currentScale >= 0.8 && obj.name) {
+      const lx = isArea ? labelPos[0] : labelPos[0] + 7 * s;
+      const ly = isArea ? labelPos[1] : labelPos[1] + 4 * s;
+      const anchor = isArea ? 'middle' : 'start';
+
+      const txt = document.createElementNS(SVG_NS, 'text');
+      txt.setAttribute('class', 'map-label-text');
+      txt.setAttribute('x', lx);
+      txt.setAttribute('y', ly);
+      txt.setAttribute('text-anchor', anchor);
+      txt.setAttribute('font-size', 11 * s);
+      txt.setAttribute('font-weight', '600');
+      txt.textContent = obj.name;
+      layer.appendChild(txt);
+    }
+  });
+}
+
+function renderDraftMapObject() {
+  const layer = document.getElementById('ed-map-draft-layer');
+  if (!layer) return;
+  const SVG_NS = layer.namespaceURI;
+  layer.innerHTML = '';
+
+  const coords = (typeof draftCoords !== 'undefined') ? draftCoords : [];
+  if (!coords.length) return;
+
+  const currentScale = window.edScale || 1;
+  const s = 1 / Math.max(currentScale, 0.25);
+
+  const color = document.getElementById('m-ed-color')?.value || '#4949A0';
+  const type = document.getElementById('m-ed-type')?.value || 'point';
+  const name = (document.getElementById('m-ed-name')?.value || '').trim();
+  const isPoly = (type === 'poly' || type === 'polygon');
+  let labelPos = coords[0];
+  let isArea = false;
+
+  if (type === 'line' && coords.length >= 2) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', buildSmoothPath(coords, false));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', 3.5 * s);
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    layer.appendChild(path);
+    labelPos = coords[Math.floor(coords.length / 2)];
+  } else if (isPoly && coords.length >= 2) {
+    isArea = true;
+    const closed = coords.length >= 3;
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', buildSmoothPath(coords, closed));
+    path.setAttribute('fill', closed ? color : 'none');
+    path.setAttribute('fill-opacity', '0.24');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', 2.5 * s);
+    path.setAttribute('stroke-linejoin', 'round');
+    layer.appendChild(path);
+
+    const sum = coords.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1]], [0, 0]);
+    labelPos = [sum[0] / coords.length, sum[1] / coords.length];
+  }
+
+  // Подпись объекта (рисуем до точек, чтобы точки всегда были сверху и легко хватались мышью)
+  // Подпись объекта (рисуем до точек, чтобы точки всегда были сверху и легко хватались мышью)
+  if (name) {
+    const lx = isArea ? labelPos[0] : labelPos[0] + 14 * s;
+    const ly = isArea ? labelPos[1] + 6 * s : labelPos[1] + 6 * s;
+    const anchor = isArea ? 'middle' : 'start';
+    const fontSize = 24 * s;
+
+    const bg = document.createElementNS(SVG_NS, 'text');
+    bg.setAttribute('class', 'map-label-bg');
+    bg.setAttribute('x', lx);
+    bg.setAttribute('y', ly);
+    bg.setAttribute('text-anchor', anchor);
+    bg.setAttribute('font-size', fontSize);
+    bg.setAttribute('font-weight', '700');
+    bg.setAttribute('stroke-width', 5 * s);
+    bg.setAttribute('stroke-linejoin', 'round');
+    bg.style.pointerEvents = 'none';
+    bg.textContent = name;
+    layer.appendChild(bg);
+
+    const txt = document.createElementNS(SVG_NS, 'text');
+    txt.setAttribute('class', 'map-label-text');
+    txt.setAttribute('x', lx);
+    txt.setAttribute('y', ly);
+    txt.setAttribute('text-anchor', anchor);
+    txt.setAttribute('font-size', fontSize);
+    txt.setAttribute('font-weight', '700');
+    txt.style.pointerEvents = 'none';
+    txt.textContent = name;
+    layer.appendChild(txt);
+  }
+
+  // Увеличенные опорные вершины с перетаскиванием (ЛКМ) и удалением (ПКМ)
+  coords.forEach(([x, y], idx) => {
+    const isDragging = window.edDragVertexIdx === idx;
+    const baseR = type === 'point' ? 8 : 6.5;
+    const c = document.createElementNS(SVG_NS, 'circle');
+    c.setAttribute('cx', x);
+    c.setAttribute('cy', y);
+    c.setAttribute('r', (isDragging ? baseR * 1.25 : baseR) * s);
+    c.setAttribute('fill', idx === 0 && isPoly ? '#dc2626' : color);
+    c.setAttribute('stroke', '#ffffff');
+    c.setAttribute('stroke-width', 2.4 * s);
+    c.style.cursor = isDragging ? 'grabbing' : 'grab';
+
+    // Зажатие ЛКМ — начать перетаскивание точки
+    c.addEventListener('mousedown', (e) => {
+      if (e.button === 0) {
+        e.stopPropagation();
+        window.edDragVertexIdx = idx;
+        renderDraftMapObject();
+      }
+    });
+
+    // ПКМ по точке — удалить её
+    c.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      draftCoords.splice(idx, 1);
+      if (window.edDragVertexIdx === idx) window.edDragVertexIdx = null;
+      renderDraftMapObject();
+    });
+
+    layer.appendChild(c);
+  });
+}
+
+
+async function saveMapObject() {
+  const author = localStorage.getItem('zeya_user');
+  if (!author) return;
+  const name = document.getElementById('m-ed-name').value.trim();
+  const type = document.getElementById('m-ed-type').value;
+  const desc = document.getElementById('m-ed-desc').value.trim();
+  const diff = Number(document.getElementById('m-ed-diff').value) || 5;
+  const layer = (document.getElementById('m-ed-layer')?.value || '').trim();
+
+  if (name.length < 2) return alert('Введите название объекта');
+  if (type === 'point' && draftCoords.length < 1) return alert('Поставьте точку на карте');
+  if (type === 'line' && draftCoords.length < 2) return alert('Поставьте минимум 2 точки для линии');
+  if (type === 'poly' && draftCoords.length < 3) return alert('Поставьте минимум 3 точки для области');
+
+  const btn = document.getElementById('m-ed-save');
+  btn.disabled = true;
+  try {
+    const resp = await fetch(MAP_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ name, type, coords: draftCoords, desc, diff, author, layer })
+    });
+    const res = await resp.json();
+    if (!res.ok) alert(res.error || 'Ошибка сохранения');
+    else {
+      localStorage.removeItem('zeya_map_cache');
+      alert('Объект отправлен и появится на карте!');
+      closeMapEditor();
+    }
+  } catch (e) {
+    alert('Ошибка сети при сохранении объекта');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+let catStage = 1;      // Текущая стадия (1..5)
+let catClicks = 0;     // Клики на текущей стадии (0..49)
+const purrAudio = new Audio('Урр.mp3');
+purrAudio.loop = true; // Циклическое воспроизведение мурчания
+
+function stopCatPurr() {
+  purrAudio.pause();
+  const fView = document.getElementById('features-view');
+  if (fView) fView.style.display = 'none';
+}
+let termsLoaded = false;
+
+function openTerms() {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  document.getElementById('map-view').style.display = 'none';
+  stopCatPurr();
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  document.getElementById('creator-view').style.display = 'none';
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+  const setView = document.getElementById('settings-view');
+  if (setView) setView.style.display = 'none';
+
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  document.getElementById('terms-view').style.display = 'flex';
+
+  const box = document.getElementById('terms-content');
+  if (box) {
+    box.innerHTML = window.TERMS_TEXT || 'Текст соглашения не найден.';
+  }
+}
+function openFeatures() {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  document.getElementById('map-view').style.display = 'none';
+  const termsView = document.getElementById('terms-view');
+  if (termsView) termsView.style.display = 'none';
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  document.getElementById('creator-view').style.display = 'none';
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+  const setView = document.getElementById('settings-view');
+  if (setView) setView.style.display = 'none';
+
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  document.getElementById('features-view').style.display = 'flex';
+
+  // Если кот уже был на 2-й стадии или выше, возобновляем мурчание при возврате на вкладку
+  if (catStage >= 2) {
+    purrAudio.play().catch(() => {});
+  }
+}
+
+function petCat() {
+  // 1. Воспроизводим «Мря.ogg» (создаём новый объект Audio, чтобы быстрые клики не обрезали звук)
+  const meow = new Audio('Мря.ogg');
+  meow.play().catch(() => {});
+
+  // Небольшая анимация отклика при клике
+  const img = document.getElementById('cat-pet-img');
+  if (img) {
+    img.style.transform = 'scale(0.95)';
+    setTimeout(() => { img.style.transform = 'scale(1)'; }, 110);
+  }
+
+  // 2. Считаем клики и переключаем стадии каждые 50 нажатий
+  catClicks++;
+  if (catClicks >= 50) {
+    catClicks = 0;
+    catStage = catStage >= 5 ? 1 : catStage + 1;
+    if (img) img.src = `Кот${catStage}.svg`;
+
+    // Начиная со 2-й стадии включаем циклическое «Урр.mp3», на 1-й — выключаем
+    if (catStage >= 2) {
+      purrAudio.play().catch(() => {});
+    } else {
+      purrAudio.pause();
+      purrAudio.currentTime = 0;
+    }
+  }
+
+  const hint = document.getElementById('cat-stage-hint');
+  if (hint) {
+    hint.textContent = `Стадия: ${catStage} / 5 (кликов: ${catClicks} / 50)`;
+  }
+}
+const UI_DICT = {
+  en: {
+    // Навигация и меню
+    'Главная': 'Home', 'Главное меню': 'Main menu', 'О нас': 'About us', 'Возможности': 'Features',
+    'Креатору': 'Creator', 'Обратная связь': 'Feedback', 'Настройки': 'Settings',
+    'Войти': 'Log in', 'Выйти': 'Log out', 'Зарегистрироваться': 'Sign up',
+    'Последние задания': 'Recent tasks', 'Популярные задания': 'Popular tasks',
+    'Поиск заданий': 'Search tasks', 'Найти': 'Search',
+    // Категории
+    'Базовый параграф': 'Basic paragraph', 'Параграф среднего уровня': 'Intermediate paragraph', 'Параграф высокого уровня': 'Advanced paragraph',
+    'Базовые задачи': 'Basic tasks', 'Задачи среднего уровня': 'Intermediate tasks', 'Задачи высокого уровня': 'Advanced tasks',
+    // Прохождение теста
+    'Ответить': 'Check', '← Назад': '← Back', 'Далее →': 'Next →', '← В редактор': '← To editor',
+    'Пройти заново': 'Restart', 'В главное меню': 'Main menu',
+    'Все задания выполнены верно!': 'All tasks completed correctly!',
+    'Все задания выполнены верно': 'All tasks completed correctly',
+    'Отличный результат — вы без единой ошибки справились со всеми вопросами теста.': 'Great result — you completed all questions without a single mistake.',
+    'Отличный результат - вы без единой ошибки справились со всеми вопросами теста': 'Great result - you completed all questions without a single mistake',
+    // Конструктор тестов
+    'Мои тесты': 'My tests', '+ Создать новый тест': '+ Create new test', 'Создать новый тест': 'Create new test',
+    'Редактирование теста': 'Edit test',
+    'Название теста (например: Столицы мира)': 'Test title (e.g., Capitals of the World)',
+    'Блоки теста (вопросы, теория, разделители слайдов):': 'Test blocks (questions, theory, slide dividers):',
+    'Блоки теста (вопросы, задания, разделители слайдов)': 'Test blocks (questions, tasks, slide dividers)',
+    'Текст (теория)': 'Text (theory)', 'Текст(теория)': 'Text (theory)', 'Введите текст...': 'Enter text...',
+    '+ Текст': '+ Text', '+ Картинка': '+ Image', '+ SVG-изображение': '+ SVG image',
+    '+ Один ответ': '+ Single choice', '+ Несколько ответов': '+ Multiple choice',
+    '+ Ввод текста': '+ Text input', '+ Распределение': '+ Drag & drop', '+ Паутина': '+ Matching web',
+    '— Новый слайд —': '— New slide —', '+ Новый слайд': '+ New slide',
+    'Опубликовать тест в таблицу': 'Publish test', 'Сохранить изменения': 'Save changes',
+    'Предпросмотр': 'Preview', 'Изменить': 'Edit', 'Удалить': 'Delete',
+    'Картинка → Код (до 10 000)': 'Image → Code (up to 10,000)',
+    'Растр (WebP Base64 — для фото)': 'Raster (WebP Base64 — for photos)',
+    'Вектор (SVG — для схем и лого)': 'Vector (SVG — for diagrams & logos)',
+    'Выбрать картинку': 'Choose image', 'Здесь появится превью': 'Preview will appear here',
+    '+ Вставить блоком в тест': '+ Insert block into test', 'Скопировать код': 'Copy code',
+    // Чат и Настройки
+    'Общий чат и обратная связь': 'General chat & feedback',
+    'Напишите сообщение или предложение (до 500 симв.)...': 'Write a message or suggestion (up to 500 chars)...',
+    'Обновить': 'Refresh', 'Отправить': 'Send',
+    'Тема оформления': 'Theme', 'Светлая, тёмная или как в системе': 'Light, dark, or system default',
+    'Системная': 'System', 'Светлая': 'Light', 'Тёмная': 'Dark',
+    'Язык интерфейса': 'Interface language', 'Автоматический перевод кнопок и меню': 'Automatic translation of buttons and menus',
+    'Смена ника аккаунта': 'Change username', 'Сохранить ник': 'Save username',
+    'Введите новый ник (2–24 симв.)': 'Enter new username (2–24 chars)',
+    'ЕГЭ': 'Exam', 'Учебные задания': 'Study tasks', 'Олимпиады': 'Olympiads', 'Пользовательское соглашение': 'Terms of Use',
+    'Автор': 'Author', 'Сложность': 'Difficulty', 'Рейтинг': 'Rating', 'Возможно, здесь что-то раньше и было, но всё съел кот. Можете его погладить': 'Maybe there used to be something here, but the cat ate it all. You can pet him'
+  },
+  kk: {
+    'Главная': 'Басты бет', 'Главное меню': 'Басты мәзір', 'О нас': 'Біз туралы', 'Возможности': 'Мүмкіндіктер',
+    'Креатору': 'Авторға', 'Обратная связь': 'Кері байланыс', 'Настройки': 'Баптаулар',
+    'Войти': 'Кіру', 'Выйти': 'Шығу', 'Зарегистрироваться': 'Тіркелу',
+    'Последние задания': 'Соңғы тапсырмалар', 'Популярные задания': 'Танымал тапсырмалар',
+    'Поиск заданий': 'Тапсырмаларды іздеу', 'Найти': 'Іздеу',
+    'Базовый параграф': 'Базалық параграф', 'Параграф среднего уровня': 'Орта деңгейлі параграф', 'Параграф высокого уровня': 'Жоғары деңгейлі параграф',
+    'Базовые задачи': 'Базалық есептер', 'Задачи среднего уровня': 'Орта деңгейлі есептер', 'Задачи высокого уровня': 'Жоғары деңгейлі есептер',
+    'Ответить': 'Жауап беру', '← Назад': '← Артқа', 'Далее →': 'Келесі →', '← В редактор': '← Редакторға',
+    'Пройти заново': 'Қайта өту', 'В главное меню': 'Басты мәзірге',
+    'Все задания выполнены верно!': 'Барлық тапсырмалар дұрыс орындалды!',
+    'Все задания выполнены верно': 'Барлық тапсырмалар дұрыс орындалды',
+    'Отличный результат — вы без единой ошибки справились со всеми вопросами теста.': 'Тамаша нәтиже — тесттің барлық сұрақтарына қатесіз жауап бердіңіз.',
+    'Мои тесты': 'Менің тесттерім', '+ Создать новый тест': '+ Жаңа тест құру', 'Создать новый тест': 'Жаңа тест құру',
+    'Редактирование теста': 'Тестті өңдеу',
+    'Название теста (например: Столицы мира)': 'Тест атауы (мысалы: Әлем астаналары)',
+    'Блоки теста (вопросы, теория, разделители слайдов):': 'Тест блоктары (сұрақтар, теория, слайд бөлгіштері):',
+    'Текст (теория)': 'Мәтін (теория)', 'Введите текст...': 'Мәтінді енгізіңіз...',
+    '+ Текст': '+ Мәтін', '+ Картинка': '+ Сурет', '+ SVG-изображение': '+ SVG-сурет',
+    '+ Один ответ': '+ Бір жауап', '+ Несколько ответов': '+ Бірнеше жауап',
+    '+ Ввод текста': '+ Мәтін енгізу', '+ Распределение': '+ Бөлу', '+ Паутина': '+ Сәйкестендіру',
+    '— Новый слайд —': '— Жаңа слайд —', '+ Новый слайд': '+ Жаңа слайд',
+    'Опубликовать тест в таблицу': 'Тестті жариялау', 'Сохранить изменения': 'Өзгерістерді сақтау',
+    'Предпросмотр': 'Алдын ала қарау', 'Изменить': 'Өзгерту', 'Удалить': 'Жою',
+    'Картинка → Код (до 10 000)': 'Сурет → Код (10 000-ға дейін)',
+    'Растр (WebP Base64 — для фото)': 'Растр (WebP Base64 — фото үшін)',
+    'Вектор (SVG — для схем и лого)': 'Вектор (SVG — сызбалар үшін)',
+    'Выбрать картинку': 'Суретті таңдау', 'Здесь появится превью': 'Мұнда алдын ала қарау пайда болады',
+    '+ Вставить блоком в тест': '+ Тестке блок ретінде қосу', 'Скопировать код': 'Кодты көшіру',
+    'Общий чат и обратная связь': 'Жалпы чат және кері байланыс',
+    'Напишите сообщение или предложение (до 500 симв.)...': 'Хабарлама немесе ұсыныс жазыңыз (500 таңбаға дейін)...',
+    'Обновить': 'Жаңарту', 'Отправить': 'Жіберу',
+    'Тема оформления': 'Безендіру тақырыбы', 'Светлая, тёмная или как в системе': 'Ашық, қараңғы немесе жүйелік',
+    'Системная': 'Жүйелік', 'Светлая': 'Ашық', 'Тёмная': 'Қараңғы',
+    'Язык интерфейса': 'Интерфейс тілі', 'Автоматический перевод кнопок и меню': 'Батырмалар мен мәзірді автоматты аудару',
+    'Смена ника аккаунта': 'Никті өзгерту', 'Сохранить ник': 'Никті сақтау',
+    'Введите новый ник (2–24 симв.)': 'Жаңа никті енгізіңіз (2–24 таңба)',
+    'ЕГЭ': 'БҰТ', 'Учебные задания': 'Оқу тапсырмалары', 'Олимпиады': 'Олимпиадалар',
+    'Автор': 'Авторы', 'Сложность': 'Күрделілігі', 'Рейтинг': 'Рейтингі'
+  },
+  de: {
+    'Главная': 'Startseite', 'Главное меню': 'Hauptmenü', 'О нас': 'Über uns', 'Возможности': 'Funktionen',
+    'Креатору': 'Ersteller', 'Обратная связь': 'Feedback', 'Настройки': 'Einstellungen',
+    'Войти': 'Anmelden', 'Выйти': 'Abmelden', 'Зарегистрироваться': 'Registrieren',
+    'Последние задания': 'Letzte Aufgaben', 'Популярные задания': 'Beliebte Aufgaben',
+    'Поиск заданий': 'Aufgaben suchen', 'Найти': 'Suchen',
+    'Базовый параграф': 'Basis-Abschnitt', 'Параграф среднего уровня': 'Mittlerer Abschnitt', 'Параграф высокого уровня': 'Fortgeschrittener Abschnitt',
+    'Базовые задачи': 'Basisaufgaben', 'Задачи среднего уровня': 'Mittlere Aufgaben', 'Задачи высокого уровня': 'Schwere Aufgaben',
+    'Ответить': 'Prüfen', '← Назад': '← Zurück', 'Далее →': 'Weiter →', '← В редактор': '← Zum Editor',
+    'Пройти заново': 'Neu starten', 'В главное меню': 'Hauptmenü',
+    'Все задания выполнены верно!': 'Alle Aufgaben richtig gelöst!',
+    'Все задания выполнены верно': 'Alle Aufgaben richtig gelöst',
+    'Отличный результат — вы без единой ошибки справились со всеми вопросами теста.': 'Tolles Ergebnis — Sie haben alle Fragen fehlerfrei beantwortet.',
+    'Мои тесты': 'Meine Tests', '+ Создать новый тест': '+ Neuen Test erstellen', 'Создать новый тест': 'Neuen Test erstellen',
+    'Редактирование теста': 'Test bearbeiten',
+    'Название теста (например: Столицы мира)': 'Testtitel (z. B. Hauptstädte der Welt)',
+    'Блоки теста (вопросы, теория, разделители слайдов):': 'Testblöcke (Fragen, Theorie, Folientrenner):',
+    'Текст (теория)': 'Text (Theorie)', 'Введите текст...': 'Text eingeben...',
+    '+ Текст': '+ Text', '+ Картинка': '+ Bild', '+ SVG-изображение': '+ SVG-Bild',
+    '+ Один ответ': '+ Einzelauswahl', '+ Несколько ответов': '+ Mehrfachauswahl',
+    '+ Ввод текста': '+ Texteingabe', '+ Распределение': '+ Zuordnung', '+ Паутина': '+ Verbindung',
+    '— Новый слайд —': '— Neue Folie —', '+ Новый слайд': '+ Neue Folie',
+    'Опубликовать тест в таблицу': 'Test veröffentlichen', 'Сохранить изменения': 'Änderungen speichern',
+    'Предпросмотр': 'Vorschau', 'Изменить': 'Bearbeiten', 'Удалить': 'Löschen',
+    'Картинка → Код (до 10 000)': 'Bild → Code (bis 10.000)',
+    'Растр (WebP Base64 — для фото)': 'Raster (WebP Base64 — für Fotos)',
+    'Вектор (SVG — для схем и лого)': 'Vektor (SVG — für Diagramme)',
+    'Выбрать картинку': 'Bild auswählen', 'Здесь появится превью': 'Vorschau erscheint hier',
+    '+ Вставить блоком в тест': '+ Als Block einfügen', 'Скопировать код': 'Code kopieren',
+    'Общий чат и обратная связь': 'Allgemeiner Chat & Feedback',
+    'Напишите сообщение или предложение (до 500 симв.)...': 'Nachricht oder Vorschlag schreiben (bis 500 Zeichen)...',
+    'Обновить': 'Aktualisieren', 'Отправить': 'Senden',
+    'Тема оформления': 'Farbschema', 'Светлая, тёмная или как в системе': 'Hell, dunkel oder Systemstandard',
+    'Системная': 'System', 'Светлая': 'Hell', 'Тёмная': 'Dunkel',
+    'Язык интерфейса': 'Sprache', 'Автоматический перевод кнопок и меню': 'Automatische Übersetzung von Schaltflächen und Menüs',
+    'Смена ника аккаунта': 'Benutzernamen ändern', 'Сохранить ник': 'Speichern',
+    'Введите новый ник (2–24 симв.)': 'Neuen Namen eingeben (2–24 Zeichen)',
+    'ЕГЭ': 'Prüfung', 'Учебные задания': 'Lernaufgaben', 'Олимпиады': 'Olympiaden', 'Пользовательское соглашение': 'Nutzungsbedingungen',
+    'Автор': 'Autor', 'Сложность': 'Schwierigkeit', 'Рейтинг': 'Bewertung', 'Возможно, здесь что-то раньше и было, но всё съел кот. Можете его погладить': 'Vielleicht stand hier früher etwas, aber die Katze hat alles aufgegessen. Sie können sie streicheln'
+  }
+};
+
+function translateString(raw, lang) {
+  if (lang === 'ru') return raw;
+  const dict = UI_DICT[lang] || {};
+  if (dict[raw]) return dict[raw];
+  // Счётчик символов в векторизаторе ("Символов: 0 / 10 000" или "Символов 0 / 10000")
+  const symMatch = raw.match(/^Символов:?\s*(.+)$/i);
+  if (symMatch) {
+    const val = symMatch.at(1);
+    if (lang === 'en') return `Characters: ${val}`;
+    if (lang === 'kk') return `Таңбалар: ${val}`;
+    if (lang === 'de') return `Zeichen: ${val}`;
+  }
+
+  // Метаданные на карточках тестов ("Автор: ...", "Сложность: ...", "Рейтинг: ...")
+  const metaMatch = raw.match(/^(Автор|Сложность|Рейтинг):\s*(.*)$/i);
+  if (metaMatch) {
+    const key = metaMatch.at(1);
+    const val = metaMatch.at(2);
+    const translatedKey = dict[key] || dict[key.charAt(0).toUpperCase() + key.slice(1).toLowerCase()] || key;
+    return `${translatedKey}: ${val}`;
+  }
+  // Динамическая строка времени прохождения теста
+  const timeMatch = raw.match(/^Время прохождения:\s*(.+?)\s*сек\.?$/i);
+  if (timeMatch) {
+    const val = timeMatch.at(1);
+    if (lang === 'en') return `Completion time: ${val} sec`;
+    if (lang === 'kk') return `Өту уақыты: ${val} сек`;
+    if (lang === 'de') return `Bearbeitungszeit: ${val} Sek.`;
+  }
+  return raw;
+}
+
+const origTextMap = new WeakMap();
+
+function applyInterfaceLang(lang = localStorage.getItem('zeya_lang') || 'ru') {
+  // 1. Перевод всех текстовых узлов (включая многострочные с <br>)
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE' || parent.tagName === 'TEXTAREA') continue;
+
+    const raw = node.nodeValue.trim();
+    if (!raw) continue;
+
+    if (!origTextMap.has(node)) {
+      origTextMap.set(node, raw);
+    }
+    const baseRu = origTextMap.get(node);
+    const translated = translateString(baseRu, lang);
+
+    if (node.nodeValue.trim() !== translated) {
+      node.nodeValue = node.nodeValue.replace(raw, translated);
+    }
+  }
+
+  // 2. Перевод placeholder у полей ввода
+  document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+    if (!el.dataset.origPlaceholder) {
+      el.dataset.origPlaceholder = el.placeholder;
+    }
+    const translatedPh = translateString(el.dataset.origPlaceholder, lang);
+    if (el.placeholder !== translatedPh) {
+      el.placeholder = translatedPh;
+    }
+  });
+}
+
+// Автоматически переводим даже динамически создаваемые кнопки (через MutationObserver)
+const langObserver = new MutationObserver(() => {
+  const curLang = localStorage.getItem('zeya_lang') || 'ru';
+  if (curLang !== 'ru') applyInterfaceLang(curLang);
+});
+langObserver.observe(document.body, { childList: true, subtree: true });
+
+function changeLangSetting(lang) {
+  localStorage.setItem('zeya_lang', lang);
+  applyInterfaceLang(lang);
+}
+
+// --- 2. УПРАВЛЕНИЕ ТЕМОЙ ---
+function changeThemeSetting(mode) {
+  localStorage.setItem('zeya_theme', mode);
+  if (mode === 'dark') {
+    document.body.classList.add('dark');
+  } else if (mode === 'light') {
+    document.body.classList.remove('dark');
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.body.classList.toggle('dark', prefersDark);
+  }
+}
+
+// --- 3. ОТКРЫТИЕ НАСТРОЕК И СМЕНА НИКА ---
+function openSettings() {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  document.getElementById('map-view').style.display = 'none';
+  const termsView = document.getElementById('terms-view');
+  if (termsView) termsView.style.display = 'none';
+  stopCatPurr();
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  document.getElementById('creator-view').style.display = 'none';
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  document.getElementById('settings-view').style.display = 'flex';
+
+  document.getElementById('set-theme').value = localStorage.getItem('zeya_theme') || 'system';
+  document.getElementById('set-lang').value = localStorage.getItem('zeya_lang') || 'ru';
+
+  const user = localStorage.getItem('zeya_user');
+  document.getElementById('set-nick-guest').style.display = user ? 'none' : 'block';
+  document.getElementById('set-nick-form').style.display = user ? 'flex' : 'none';
+  if (user) {
+    document.getElementById('set-new-nick').value = user;
+    document.getElementById('set-nick-msg').textContent = '';
+  }
+}
+
+async function changeAccountNick() {
+  const oldName = localStorage.getItem('zeya_user');
+  if (!oldName) return;
+
+  const input = document.getElementById('set-new-nick');
+  const btn = document.getElementById('set-nick-btn');
+  const msg = document.getElementById('set-nick-msg');
+  const newName = input.value.trim();
+
+  if (newName.length < 2 || newName.length > 24) {
+    msg.style.color = '#C62828';
+    msg.textContent = 'Ник должен содержать от 2 до 24 символов';
+    return;
+  }
+  if (newName === oldName) {
+    msg.style.color = '#78909C';
+    msg.textContent = 'Вы ввели свой текущий ник';
+    return;
+  }
+
+  btn.disabled = true;
+  msg.style.color = '#4949A0';
+  msg.textContent = 'Проверка и сохранение...';
+
+  try {
+    // Используем вашу константу URL скрипта авторизации (SCRIPT_URL)
+    const resp = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'rename', oldName, newName })
+    });
+    const res = await resp.json();
+    if (!res.ok) {
+      msg.style.color = '#C62828';
+      msg.textContent = res.error || 'Не удалось изменить ник';
+    } else {
+      localStorage.setItem('zeya_user', newName);
+      if (typeof updateAuthUI === 'function') updateAuthUI();
+      msg.style.color = '#2E7D32';
+      msg.textContent = `Ник успешно изменён на «${newName}»!`;
+    }
+  } catch (e) {
+    msg.style.color = '#C62828';
+    msg.textContent = 'Ошибка соединения с сервером аккаунтов';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Применяем сохранённый язык при загрузке страницы
+window.addEventListener('DOMContentLoaded', () => {
+  const savedLang = localStorage.getItem('zeya_lang') || 'ru';
+  if (savedLang !== 'ru') applyInterfaceLang(savedLang);
+});
+let lastVectorizedSvg = '';
+
+let lastConvertedData = '';
+let lastConvertedType = 'svg'; // 'svg' или 'img'
+let isPreviewMode = false;
+
+function previewCreatedTest() {
+  const title = document.getElementById('ed-title').value.trim() || 'Предпросмотр теста';
+  const msg = document.getElementById('ed-msg') || document.getElementById('ed-status');
+  const setMsg = (text, color) => {
+    if (!msg) return;
+    msg.style.color = color;
+    msg.textContent = text;
+  };
+
+  syncEdBlocks();
+  const compiled = [title];
+
+  try {
+    edBlocks.forEach(b => {
+      const f1 = (b.f1 || '').trim();
+      const f2 = (b.f2 || '').trim();
+      const f3 = (b.f3 || '').trim();
+
+      if (b.type === 'end') {
+        compiled.push(['end']);
+      } else if (b.type === 'txt') {
+        if (!f1) throw new Error('Заполните текстовый блок');
+        compiled.push(['txt', f1]);
+      } else if (b.type === 'img') {
+        if (!f1) throw new Error('Укажите ссылку или Base64 картинки');
+        compiled.push(['img', f1, f2]);
+      } else if (b.type === 'svg') {
+        if (!f1.includes('<svg')) throw new Error('Вставьте корректный код SVG');
+        compiled.push(['svg', f1, f2]);
+      } else if (b.type === 'one' || b.type === 'many') {
+        if (!f1) throw new Error('Введите текст вопроса');
+        const lines = f2.split('\n').map(s => s.trim()).filter(Boolean);
+        if (lines.length < 2) throw new Error('Добавьте минимум 2 варианта ответа');
+        const opts = [], ans = [];
+        lines.forEach((line, idx) => {
+          if (line.startsWith('*')) { ans.push(idx); opts.push(line.slice(1).trim()); }
+          else opts.push(line);
+        });
+        if (!ans.length) throw new Error('Отметьте верный ответ звёздочкой *');
+        compiled.push([b.type, f1, opts, ans]);
+      } else if (b.type === 'inp') {
+        if (!f1 || !f2) throw new Error('Заполните вопрос и ответ');
+        compiled.push(['inp', f1, f2.split('|').map(s => s.trim()).filter(Boolean), f3]);
+      } else if (b.type === 'dnd') {
+        if (!f2) throw new Error('Заполните зоны распределения');
+        const zoneNames = [];
+        const cards = [];
+        f2.split('\n').map(s => s.trim()).filter(Boolean).forEach((line, zIdx) => {
+          const [zName, itemsStr] = line.split(':');
+          if (!zName || !itemsStr) throw new Error('Формат зон: Зона: Элемент 1, Элемент 2');
+          zoneNames.push(zName.trim());
+          itemsStr.split(',').map(s => s.trim()).filter(Boolean).forEach(itemTxt => {
+            cards.push([itemTxt, zIdx]);
+          });
+        });
+        if (f1) compiled.push(['txt', f1]);
+        compiled.push(['dnd', zoneNames, cards]);
+      } else if (b.type === 'web') {
+        if (!f2) throw new Error('Заполните пары для паутины');
+        const leftTxt = [], rightTxt = [], rawAns = [];
+        f2.split('\n').map(s => s.trim()).filter(Boolean).forEach((line, idx) => {
+          const parts = line.split('=');
+          if (parts.length < 2) throw new Error('Формат пар: Левый элемент = Правый элемент');
+          leftTxt.push(parts[0].trim());
+          rightTxt.push(parts.slice(1).join('=').trim());
+          rawAns.push(`${idx}-${idx}`);
+        });
+        if (f1) compiled.push(['txt', f1]);
+        compiled.push(['web', leftTxt, rightTxt, rawAns]);
+      }
+    });
+  } catch (err) {
+    setMsg(err.message, '#C62828');
+    return;
+  }
+  if (compiled.length <= 1) {
+    setMsg('Добавьте хотя бы один блок для предпросмотра', '#C62828');
+    return;
+  }
+
+  setMsg('', '');
+  isPreviewMode = true;
+  DATA = compiled;
+
+  document.getElementById('creator-view').style.display = 'none';
+  document.getElementById('menu-view').style.display = 'none';
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+
+  setRandomQuizBg();
+  document.body.classList.add('in-quiz');
+  document.getElementById('quiz-view').style.display = 'flex';
+
+  document.getElementById('quiz-view').style.display = 'flex';
+  document.getElementById('btn-back-editor').style.display = 'inline-block';
+  document.getElementById('btn-finish-back-editor').style.display = 'inline-block';
+  build();
+}
+
+function returnToEditor() {
+  isPreviewMode = false;
+  document.getElementById('btn-back-editor').style.display = 'none';
+  document.getElementById('btn-finish-back-editor').style.display = 'none';
+
+  document.getElementById('quiz-view').style.display = 'none';
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+
+  const view = document.getElementById('creator-view');
+  view.style.display = 'flex';
+  view.style.maxWidth = '1150px';
+  document.getElementById('creator-cabinet').style.display = 'none';
+  document.getElementById('creator-editor').style.display = 'block';
+  renderEdBlocks();
+}
+
+function openChat() {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  const mapEd = document.getElementById('map-ed-view');
+  if (mapEd) mapEd.style.display = 'none';
+  document.getElementById('map-view').style.display = 'none';
+  const termsView = document.getElementById('terms-view');
+  if (termsView) termsView.style.display = 'none';
+  stopCatPurr();
+  const sView = document.getElementById('settings-view');
+  if (sView) sView.style.display = 'none';
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  document.getElementById('creator-view').style.display = 'none';
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  document.getElementById('chat-view').style.display = 'flex';
+
+  const user = localStorage.getItem('zeya_user');
+  document.getElementById('chat-form-wrap').style.display = user ? 'flex' : 'none';
+  document.getElementById('chat-guest-note').style.display = user ? 'none' : 'block';
+
+  loadChatMessages();
+}
+
+async function loadChatMessages() {
+  const box = document.getElementById('chat-messages');
+  const currentUser = (localStorage.getItem('zeya_user') || '').trim().toLowerCase();
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const resp = await fetch(CHAT_SCRIPT_URL, { signal: controller.signal });
+    clearTimeout(timeoutId);
+
+    const msgs = await resp.json();
+    box.innerHTML = '';
+
+    if (!Array.isArray(msgs) || msgs.length === 0) {
+      box.innerHTML = '<div style="opacity:.6;text-align:center;margin:auto;">Пока нет сообщений. Напишите первым!</div>';
+      return;
+    }
+
+    msgs.forEach(m => {
+      const cleanMsgAuthor = m.author.split(' ★')[0].trim().toLowerCase();
+      const isMine = currentUser && cleanMsgAuthor === currentUser;
+
+      let shortTime = m.time || '';
+      if (shortTime.includes('GMT')) {
+        const d = new Date(shortTime);
+        if (!isNaN(d)) {
+          shortTime = d.toLocaleString('ru-RU', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          }).replace(',', '');
+        }
+      }
+
+      const item = document.createElement('div');
+      item.style.cssText = `
+        max-width: 82%;
+        padding: 8px 12px;
+        border-radius: 12px;
+        align-self: ${isMine ? 'flex-end' : 'flex-start'};
+        background: ${isMine ? '#4949A0' : 'rgba(120, 144, 156, 0.15)'};
+        color: ${isMine ? '#FFF' : 'inherit'};
+        word-break: break-word;
+      `;
+
+      const head = document.createElement('div');
+      head.style.cssText = 'font-size:11px;opacity:.75;margin-bottom:3px;font-weight:700;';
+      head.textContent = `${m.author} · ${shortTime}`;
+
+      const body = document.createElement('div');
+      body.style.cssText = 'font-size:14px;white-space:pre-wrap;';
+      body.textContent = m.text;
+
+      item.appendChild(head);
+      item.appendChild(body);
+      box.appendChild(item);
+    });
+
+    box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    clearTimeout(timeoutId);
+    console.error(e);
+    box.innerHTML = `
+      <div style="color:#C62828;text-align:center;margin:auto;max-width:420px;line-height:1.5;">
+        <div style="font-weight:700;margin-bottom:6px;">Не удалось подключиться к серверу чата</div>
+        <div style="font-size:13px;opacity:.85;margin-bottom:12px;">Проверьте подключение к интернету или доступность сервисов Google (script.google.com).</div>
+        <button type="button" class="sec" onclick="loadChatMessages()">Повторить попытку</button>
+      </div>
+    `;
+  }
+}
+
+async function sendChatMessage() {
+  const baseAuthor = localStorage.getItem('zeya_user');
+  if (!baseAuthor) return;
+
+  const stars = localStorage.getItem('zeya_points') || localStorage.getItem('zeya_stars') || '0';
+  const author = `${baseAuthor} ★ ${stars}`;
+
+  const input = document.getElementById('chat-input');
+  const btn = document.getElementById('chat-send-btn');
+  const box = document.getElementById('chat-messages');
+  const text = input.value.trim();
+  if (!text) return;
+
+  // Убираем заглушку «Пока нет сообщений», если чат был пуст
+  if (box.children.length === 1 && box.textContent.includes('Пока нет сообщений')) {
+    box.innerHTML = '';
+  }
+
+  // 1. Мгновенно добавляем временное сообщение в чат с пометкой «Загрузка...»
+  const tempItem = document.createElement('div');
+  tempItem.style.cssText = `
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    align-self: flex-end;
+    background: #4949A0;
+    color: #FFF;
+    word-break: break-word;
+    opacity: 0.78;
+  `;
+
+  const head = document.createElement('div');
+  head.style.cssText = 'font-size:11px;opacity:.85;margin-bottom:3px;font-weight:700;';
+  head.textContent = `${author} · Загрузка...`;
+
+  const body = document.createElement('div');
+  body.style.cssText = 'font-size:14px;white-space:pre-wrap;';
+  body.textContent = text;
+
+  tempItem.appendChild(head);
+  tempItem.appendChild(body);
+  box.appendChild(tempItem);
+  box.scrollTop = box.scrollHeight;
+
+  // Очищаем поле сразу, чтобы не ждать ответа сервера
+  input.value = '';
+  btn.disabled = true;
+
+  // 2. Ставим жёсткий таймаут 30 секунд на запрос
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const resp = await fetch(CHAT_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ author, text }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    const res = await resp.json();
+    if (!res.ok) {
+      tempItem.remove();
+      input.value = text;
+      alert(res.error || 'Ошибка отправки сообщения');
+    } else {
+      // При успешном обновлении чата временный блок заменится на реальный из таблицы без «Загрузка...»
+      await loadChatMessages();
+    }
+  } catch (e) {
+    clearTimeout(timeoutId);
+    tempItem.style.background = '#B71C1C';
+    tempItem.style.opacity = '1';
+    head.textContent = `${author} · Не отправлено`;
+
+    const errNote = document.createElement('div');
+    errNote.style.cssText = 'font-size:12px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.25);';
+    errNote.textContent = 'Не удалось отправить за 30 сек.: проверьте подключение к интернету или доступность сервисов Google.';
+    tempItem.appendChild(errNote);
+    box.scrollTop = box.scrollHeight;
+  } finally {
+    btn.disabled = false;
+    input.focus();
+  }
+}
+
+function compressToBase64UnderLimit(img, maxChars = 10000) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const sides = Array.of(400, 320, 260, 210, 170, 130, 100);
+  const qualities = [0.8, 0.65, 0.5, 0.35, 0.2];
+
+  // Проверяем поддержку WebP в браузере (иначе используем JPEG)
+  const mime = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')
+    ? 'image/webp'
+    : 'image/jpeg';
+
+  for (const maxSide of sides) {
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    for (const q of qualities) {
+      const dataUrl = canvas.toDataURL(mime, q);
+      if (dataUrl.length <= maxChars) {
+        return dataUrl;
+      }
+    }
+  }
+  return '';
+}
+
+function handleVectorizeFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  const mode = document.getElementById('vec-mode').value;
+  const info = document.getElementById('vec-info');
+  const preview = document.getElementById('vec-preview');
+  info.textContent = 'Сжатие изображения...';
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      if (mode === 'webp') {
+        const b64 = compressToBase64UnderLimit(img, 10000);
+        if (!b64) {
+          info.textContent = 'Не удалось сжать до 10 000 символов';
+          document.getElementById('vec-actions').style.display = 'none';
+          return;
+        }
+        lastConvertedData = b64;
+        lastConvertedType = 'img';
+        preview.innerHTML = `<img src="${b64}" style="max-width:100%;max-height:165px;border-radius:6px;">`;
+        info.textContent = `WebP Base64: ${b64.length} / 10 000 симв.`;
+        document.getElementById('vec-actions').style.display = 'flex';
+        return;
+      }
+
+      // Режим SVG (через ImageTracer)
+      if (typeof ImageTracer === 'undefined') {
+        alert('Файл ImageTracer.js не найден рядом с HTML-файлом.');
+        return;
+      }
+
+      const presets = [
+        { maxSide: 220, colors: 8, omit: 8,  round: 0, blur: 2 },
+        { maxSide: 170, colors: 6, omit: 10, round: 0, blur: 2 },
+        { maxSide: 130, colors: 5, omit: 14, round: 0, blur: 3 },
+        { maxSide: 95,  colors: 4, omit: 18, round: 0, blur: 3 },
+        { maxSide: 75,  colors: 3, omit: 22, round: 0, blur: 4 }
+      ];
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      let bestSvg = '';
+
+      for (const p of presets) {
+        const scale = Math.min(1, p.maxSide / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let svg = ImageTracer.imagedataToSVG(imgData, {
+          numberofcolors: p.colors,
+          pathomit: p.omit,
+          roundcoords: p.round,
+          blurradius: p.blur,
+          blurdelta: 20,
+          ltres: 1.5,
+          qtres: 1.5
+        });
+
+        svg = svg
+          .replace(/ stroke="[^"]*"/g, '')
+          .replace(/ stroke-width="[^"]*"/g, '')
+          .replace(/ opacity="1"/g, '')
+          .replace(/>\s+</g, '><')
+          .trim();
+
+        if (svg.length <= 10000) {
+          bestSvg = svg;
+          break;
+        }
+      }
+
+      if (!bestSvg) {
+        info.textContent = 'Ошибка: SVG слишком сложный (> 10 000 симв.)';
+        document.getElementById('vec-actions').style.display = 'none';
+        return;
+      }
+
+      lastConvertedData = bestSvg;
+      lastConvertedType = 'svg';
+      preview.innerHTML = bestSvg;
+      info.textContent = `SVG: ${bestSvg.length} / 10 000 симв.`;
+      document.getElementById('vec-actions').style.display = 'flex';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function insertVecToTest() {
+  if (!lastConvertedData) return;
+  syncEdBlocks();
+  edBlocks.push({ type: lastConvertedType, f1: lastConvertedData, f2: '', f3: '' });
+  renderEdBlocks();
+}
+
+function copyVecCode() {
+  if (!lastConvertedData) return;
+  navigator.clipboard.writeText(lastConvertedData).then(() => {
+    const info = document.getElementById('vec-info');
+    const prev = info.textContent;
+    info.textContent = 'Скопировано в буфер!';
+    setTimeout(() => { info.textContent = prev; }, 1500);
+  });
+}
+function stubAlert(name) {
+  alert(`Раздел «${name}» пока в разработке (заглушка).`);
+}
+const app = document.getElementById('app');
+const res = document.getElementById('res');
+let tasks = [];
+let draggedEl = null;
+
+let slides = []; // Каждая карточка: { el, tasks: [], resultHtml: '', status: '' }
+let curSlide = 0;
+
+function build() {
+  window.quizStartTime = Date.now(); // Запускаем таймер прохождения
+  const fin = document.getElementById('quiz-finish');
+  if (fin) fin.style.display = 'none';
+  app.innerHTML = '';
+  res.innerHTML = '';
+  slides = [];
+  curSlide = 0;
+
+  const [title, ...items] = DATA;
+  document.getElementById('quiz-title').textContent = title;
+
+  let chunks = [[]];
+  items.forEach(item => {
+    if (Array.isArray(item) && item[0] === 'end') chunks.push([]);
+    else chunks[chunks.length - 1].push(item);
+  });
+  chunks = chunks.filter(c => c.length > 0);
+
+  let globalTaskIdx = 0;
+  chunks.forEach((chunk, sIdx) => {
+    const slideEl = document.createElement('div');
+    slideEl.className = 'slide';
+    app.appendChild(slideEl);
+
+    const slideObj = { el: slideEl, tasks: [], resultHtml: '', status: '' };
+    chunk.forEach(item => {
+      const box = document.createElement('div');
+      box.className = 'task-box';
+      slideEl.appendChild(box);
+
+      const [type] = item;
+      const tIdx = globalTaskIdx++;
+      if (type === 'web') slideObj.tasks.push(initWeb(box, item));
+      if (type === 'dnd') slideObj.tasks.push(initDnd(box, item, tIdx));
+      if (type === 'one') slideObj.tasks.push(initChoice(box, item, tIdx, 'radio'));
+      if (type === 'many') slideObj.tasks.push(initChoice(box, item, tIdx, 'checkbox'));
+      if (type === 'inp') slideObj.tasks.push(initInput(box, item));
+      if (type === 'txt') initText(box, item);
+      if (type === 'img') initImage(box, item);
+      if (type === 'svg') initSvg(box, item);
+    });
+    slides.push(slideObj);
+  });
+
+  showSlide(0);
+}
+
+function showSlide(idx) {
+  curSlide = Math.max(0, Math.min(slides.length - 1, idx));
+  slides.forEach((s, i) => s.el.classList.toggle('active', i === curSlide));
+  res.innerHTML = slides[curSlide].resultHtml;
+
+  // Обновляем шкалу прогресса и квадратики номеров
+  const answeredCount = slides.filter(s => s.status !== '').length;
+  document.getElementById('p-fill').style.width = `${(answeredCount / slides.length) * 100}%`;
+
+  const dotsWrap = document.getElementById('nav-dots');
+  dotsWrap.innerHTML = slides.map((s, i) =>
+    `<div class="nav-dot ${i === curSlide ? 'cur' : ''} ${s.status}" onclick="showSlide(${i})">${i + 1}</div>`
+  ).join('');
+
+  document.getElementById('btn-prev').disabled = curSlide === 0;
+  document.getElementById('btn-next').disabled = curSlide === slides.length - 1;
+}
+
+function goSlide(step) { showSlide(curSlide + step); }
+
+// --- 1. ПАУТИНА ---
+function initWeb(box, [, leftTxt, rightTxt, rawAns]) {
+  const highlight = () => {
+    [...L.children].forEach((el, idx) => el.classList.toggle('active', !!(drag && drag.side === 'L' && drag.i === idx)));
+    [...R.children].forEach((el, idx) => el.classList.toggle('active', !!(drag && drag.side === 'R' && drag.i === idx)));
+  };
+  const ans = rawAns.map(s => s.split('-').map(Number));
+  box.innerHTML = `<div class="web-board"><canvas class="web-canvas"></canvas><div class="col col-l"></div><div class="col col-r"></div></div>`;
+  const board = box.querySelector('.web-board'), c = box.querySelector('canvas'), ctx = c.getContext('2d');
+  const L = box.querySelector('.col-l'), R = box.querySelector('.col-r');
+  let lines = [], drag = null, mouse = {x: 0, y: 0}, hoverIdx = -1, checked = false;
+
+  const getZoom = () => parseFloat(getComputedStyle(document.body).zoom) || 1;
+
+  const dotPos = (side, i) => {
+    const z = getZoom();
+    const d = (side === 'L' ? L : R).children[i].querySelector('.dot').getBoundingClientRect();
+    const b = board.getBoundingClientRect();
+    return {
+      x: (d.left + d.width / 2 - b.left) / z,
+      y: (d.top + d.height / 2 - b.top) / z
+    };
+  };
+
+  const makeCard = (txt, side, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `${txt}<span class="dot"></span>`;
+    el.oncontextmenu = e => { e.preventDefault(); checked = false; res.innerHTML = ''; drag = {side, i}; mouse = dotPos(side, i); highlight(); };
+    el.onclick = e => {
+      e.stopPropagation();
+      if (!drag || drag.side === side) { drag = {side, i}; mouse = dotPos(side, i); highlight(); return; }
+      const l = side === 'L' ? i : drag.i, r = side === 'R' ? i : drag.i;
+      if (!lines.some(([xl, xr]) => xl === l && xr === r)) lines.push([l, r]);
+      drag = null; checked = false; res.innerHTML = ''; highlight();
+    };
+    return el;
+  };
+
+  leftTxt.forEach((t, i) => L.appendChild(makeCard(t, 'L', i)));
+  rightTxt.forEach((t, i) => R.appendChild(makeCard(t, 'R', i)));
+
+  const dist = (px, py, a, b) => {
+    const l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * (b.x - a.x) + (py - a.y) * (b.y - a.y)) / l2)) : 0;
+    return Math.hypot(px - (a.x + t * (b.x - a.x)), py - (a.y + t * (b.y - a.y)));
+  };
+
+  board.onmousemove = e => {
+    const b = board.getBoundingClientRect();
+    mouse = { x: e.clientX - b.left, y: e.clientY - b.top };
+    hoverIdx = drag ? -1 : lines.findIndex(([l, r]) => dist(mouse.x, mouse.y, dotPos('L', l), dotPos('R', r)) <= 8);
+    c.style.cursor = drag ? 'crosshair' : (hoverIdx !== -1 ? 'pointer' : 'default');
+  };
+  c.onclick = () => {
+    if (drag) { drag = null; highlight(); return; }
+    if (hoverIdx !== -1) { lines.splice(hoverIdx, 1); hoverIdx = -1; checked = false; res.innerHTML = ''; }
+  };
+  board.oncontextmenu = e => e.preventDefault();
+
+  const drawLine = (a, b, col, hov) => {
+    [['#FFF', hov ? 9 : 7], [hov ? '#EF4444' : col, hov ? 4.5 : 3.5]].forEach(([st, w]) => {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = st; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke();
+    });
+  };
+
+  function loop() {
+    if (!document.body.contains(c)) return;
+    c.width = board.offsetWidth; c.height = board.offsetHeight;
+    lines.forEach(([l, r], idx) => {
+      const ok = ans.some(([al, ar]) => al === l && ar === r);
+      drawLine(dotPos('L', l), dotPos('R', r), checked ? (ok ? '#00B050' : '#E11D48') : '#4949A0', idx === hoverIdx);
+    });
+    if (drag) drawLine(dotPos(drag.side, drag.i), mouse, '#0284C7', false);
+    requestAnimationFrame(loop);
+  }
+  loop();
+
+  return {
+    check() {
+      checked = true;
+      const ok = lines.filter(([l, r]) => ans.some(([al, ar]) => al === l && ar === r)).length;
+      const isFull = ok === ans.length && lines.length === ans.length;
+      const text = ans.map(([l, r]) => `• <b>${leftTxt[l]}</b> → ${rightTxt[r]}`).join('<br>');
+      return { ok: isFull ? 1 : 0, total: 1, text };
+    }
+  };
+}
+
+// --- 2. ПЕРЕТАСКИВАНИЕ ПО ОБЛАСТЯМ (ЛКМ) ---
+function initDnd(box, [, zoneNames, cards], tIdx) {
+  const bank = document.createElement('div');
+  bank.className = 'dnd-bank';
+  const zonesWrap = document.createElement('div');
+  zonesWrap.className = 'dnd-zones';
+  box.append(bank, zonesWrap);
+
+  const setupDrop = target => {
+    target.ondragover = e => { e.preventDefault(); target.classList.add('over'); };
+    target.ondragleave = () => target.classList.remove('over');
+    target.ondrop = e => {
+            e.preventDefault();
+      target.classList.remove('over');
+      if (draggedEl && draggedEl.dataset.task == tIdx) {
+        draggedEl.classList.remove('ok', 'err');
+        target.appendChild(draggedEl);
+        res.innerHTML = '';
+      }
+    };
+  };
+
+  setupDrop(bank);
+  zoneNames.forEach((name, zIdx) => {
+    const z = document.createElement('div');
+    z.className = 'dnd-zone';
+    z.dataset.zone = zIdx;
+    z.innerHTML = `<div class="dnd-title">${name}</div>`;
+    setupDrop(z);
+    zonesWrap.appendChild(z);
+  });
+
+  cards.forEach(([text, rightZone]) => {
+    const el = document.createElement('div');
+    el.className = 'drag-item';
+    el.textContent = text;
+    el.draggable = true;
+    el.dataset.task = tIdx;
+    el.dataset.ans = rightZone;
+    el.ondragstart = () => { draggedEl = el; };
+    el.ondragend = () => { draggedEl = null; };
+    bank.appendChild(el);
+  });
+
+  return {
+    check() {
+      let okCount = 0;
+      box.querySelectorAll('.drag-item').forEach(el => {
+        el.classList.remove('ok', 'err');
+        const parentZone = el.parentElement.dataset.zone;
+        if (parentZone !== undefined && Number(parentZone) === Number(el.dataset.ans)) {
+          el.classList.add('ok');
+          okCount++;
+        } else {
+          el.classList.add('err');
+        }
+      });
+      const text = zoneNames.map((zName, zIdx) => {
+        const list = cards.filter(([, ansZ]) => ansZ === zIdx).map(([t]) => t).join(', ');
+        return `• <b>${zName}:</b> ${list || '—'}`;
+      }).join('<br>');
+      return { ok: okCount === cards.length ? 1 : 0, total: 1, text };
+    }
+  };
+}
+// --- 3. ЕДИНИЧНЫЙ И МНОЖЕСТВЕННЫЙ ВЫБОР ---
+function initChoice(box, [, question, options, rightAns], tIdx, inputType) {
+  const rightSet = Array.isArray(rightAns) ? rightAns : [rightAns];
+  box.innerHTML = `<div class="q-card"><div class="q-title">${question}</div><div class="opt-list"></div></div>`;
+  const list = box.querySelector('.opt-list');
+
+  options.forEach((optText, idx) => {
+    const label = document.createElement('label');
+    label.className = 'opt-item';
+    label.innerHTML = `<input type="${inputType}" name="q_${tIdx}" value="${idx}"><span>${optText}</span>`;
+    label.querySelector('input').onchange = () => {
+      box.querySelectorAll('.opt-item').forEach(el => el.classList.remove('ok', 'err'));
+      res.innerHTML = '';
+    };
+    list.appendChild(label);
+  });
+
+  return {
+    check() {
+      const inputs = [...box.querySelectorAll('input')];
+      const chosen = inputs.filter(i => i.checked).map(i => Number(i.value));
+      inputs.forEach(i => {
+        const val = Number(i.value);
+        const parent = i.parentElement;
+        parent.classList.remove('ok', 'err');
+        if (i.checked) parent.classList.add(rightSet.includes(val) ? 'ok' : 'err');
+      });
+      const isOk = chosen.length === rightSet.length && chosen.every(v => rightSet.includes(v));
+      const text = rightSet.map(i => `• <b>${options[i]}</b>`).join('<br>');
+      return { ok: isOk ? 1 : 0, total: 1, text };
+    }
+  };
+}
+
+// --- 4. ПОЛЕ ВВОДА ТЕКСТА ---
+function initInput(box, [, question, rightVariants]) {
+  box.innerHTML = `<div class="q-card"><div class="q-title">${question}</div><input type="text" class="q-input" placeholder="Введите ответ..."></div>`;
+  const inp = box.querySelector('input');
+  inp.oninput = () => { inp.classList.remove('ok', 'err'); res.innerHTML = ''; };
+
+  return {
+    check() {
+      inp.classList.remove('ok', 'err');
+      const userVal = inp.value.trim().toLowerCase();
+      const isOk = rightVariants.some(v => v.trim().toLowerCase() === userVal);
+      inp.classList.add(isOk ? 'ok' : 'err');
+      return { ok: isOk ? 1 : 0, total: 1, text: `• <b>${rightVariants[0]}</b>` };
+    }
+  };
+}
+function initText(box, [, text]) {
+  box.innerHTML = `<div class="info-txt">${text}</div>`;
+}
+
+function initImage(box, [, src, caption]) {
+  const capHtml = caption ? `<div class="info-cap">${caption}</div>` : '';
+  box.innerHTML = `<div class="info-img"><img src="${src}" alt="Изображение">${capHtml}</div>`;
+}
+function initSvg(box, [, svgCode, caption]) {
+  const wrap = document.createElement('div');
+  wrap.className = 'info-svg';
+
+  const holder = document.createElement('div');
+  holder.style.width = '100%';
+  holder.style.display = 'flex';
+  holder.style.justifyContent = 'center';
+  holder.innerHTML = svgCode;
+  holder.querySelectorAll('script').forEach(s => s.remove());
+
+  const svgEl = holder.querySelector('svg');
+  if (svgEl) {
+    if (!svgEl.getAttribute('viewBox')) {
+      const w = parseFloat(svgEl.getAttribute('width')) || 500;
+      const h = parseFloat(svgEl.getAttribute('height')) || 500;
+      svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    }
+    svgEl.removeAttribute('width');
+    svgEl.removeAttribute('height');
+    svgEl.style.width = '100%';
+    svgEl.style.maxHeight = '450px';
+    svgEl.style.height = 'auto';
+  }
+
+  wrap.appendChild(holder);
+
+  if (caption) {
+    const cap = document.createElement('div');
+    cap.className = 'info-cap';
+    cap.textContent = caption;
+    wrap.appendChild(cap);
+  }
+  box.appendChild(wrap);
+}
+function checkCurrent() {
+  const s = slides[curSlide];
+  if (s.tasks.length === 0) { goSlide(1); return; } // Если на карточке только теория
+
+  let okTasks = 0;
+  const details = s.tasks.map((t, i) => {
+    const r = t.check();
+    okTasks += r.ok;
+    return `<div>${s.tasks.length > 1 ? `<b>Блок ${i + 1}:</b><br>` : ''}${r.text}</div>`;
+  }).join('<hr style="border:none;border-top:1px solid #E2E8F0;margin:8px 0;">');
+
+  const allOk = okTasks === s.tasks.length;
+  s.status = allOk ? 'ok' : 'err';
+  s.resultHtml = `<b style="color:${allOk ? '#00B050' : '#E11D48'}">${allOk ? 'Верно!' : 'Есть ошибки'}</b>` +
+    `<div class="ans-box">${details}</div>`;
+
+  showSlide(curSlide);
+  checkAllCompleted();
+}
+  // Список файлов заданий в папке с проектом: [название_для_меню, имя_файла]
+// Укажите имена JS-файлов с заданиями (названия подтянутся из DATA[0])
+const TESTS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGEFYLEf2V-VNgIOBr-vxC1O49Cz2_3Nk5FoE9HHKzZXqOJ7AiEsWM6MNKq2M0Z2oW3g/exec';
+const CHAT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOiGUfVc7SiqfXZ6sxujjRu93sOfgGRktS2RuDBVR8wcStv4txR64VfFlobMnYW-dCkw/exec';
+let loadedTasksMeta = [];
+var DATA = [];
+
+// 1. Загрузка тестов из Google Таблиц с офлайн-кешированием
+async function loadTestsFromSheet() {
+  const grid = document.getElementById('menu-grid');
+  const cached = localStorage.getItem('zeya_tests_cache');
+
+  // Если в памяти браузера уже есть кеш — сразу показываем карточки без ожидания интернета
+  if (cached) {
+    try {
+      loadedTasksMeta = JSON.parse(cached);
+      renderMenuCards(loadedTasksMeta);
+    } catch (e) {}
+  } else {
+    grid.innerHTML = '<div style="color:#64748B;">Загрузка тестов из базы...</div>';
+  }
+
+  // В фоне запрашиваем свежие данные из Google Таблиц
+  try {
+    const res = await fetch(TESTS_SCRIPT_URL);
+    const freshTests = await res.json();
+    if (Array.isArray(freshTests)) {
+      loadedTasksMeta = freshTests;
+      localStorage.setItem('zeya_tests_cache', JSON.stringify(freshTests)); // Обновляем офлайн-кеш
+      renderMenuCards(loadedTasksMeta);
+    }
+  } catch (e) {
+    // Если интернета нет и кеша тоже не было — выводим сообщение об ошибке
+    if (!cached) {
+      grid.innerHTML = '<div style="color:#E11D48;">Нет подключения к интернету и нет сохранённых тестов.</div>';
+    }
+  }
+}
+function goHome() {
+  openMenu();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function filterCards() {
+  const q = (document.getElementById('search-inp')?.value || '').trim().toLowerCase();
+  if (!q) {
+    renderMenuCards(loadedTasksMeta);
+    return;
+  }
+  const filtered = loadedTasksMeta.filter(item =>
+    String(item.title || '').toLowerCase().includes(q) ||
+    String(item.category || '').toLowerCase().includes(q) ||
+    String(item.author || '').toLowerCase().includes(q)
+  );
+  renderMenuCards(filtered);
+}
+
+function openMenu() {
+  // Замените 'map-ed-view' на реальный id вашего блока редактирования карты
+  const mapEd = document.getElementById('map-ed-view');
+  if (mapEd) mapEd.style.display = 'none';
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  document.getElementById('map-view').style.display = 'none';
+  const termsView = document.getElementById('terms-view');
+  if (termsView) termsView.style.display = 'none';
+  stopCatPurr();
+  const sView = document.getElementById('settings-view');
+  if (sView) sView.style.display = 'none';
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+  document.getElementById('menu-view').style.display = 'flex';
+  document.getElementById('quiz-view').style.display = 'none';
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'none';
+  document.getElementById('creator-view').style.display = 'none';
+}
+
+// 2. Отрисовка карточек в меню и левой панели
+function renderMenuCards(list) {
+  const grid = document.getElementById('menu-grid');
+  if (list.length === 0) {
+    grid.innerHTML = '<div style="color:#64748B;">Задания не найдены</div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(item => `
+    <div class="menu-card" onclick="openTestById('${item.id}')">
+      <div style="font-size:12px;color:#4949A0;font-weight:600;margin-bottom:4px;">${item.category}</div>
+      <div class="menu-card-title">${item.title}</div>
+      <div class="menu-card-meta">
+        Автор: ${item.author}<br>
+        Сложность: ${item.difficulty}<br>
+        Рейтинг: ${item.rating}
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('recent-list').innerHTML = list.slice(0, 4).map(item => `
+    <div class="recent-item" onclick="openTestById('${item.id}')">${item.title}</div>
+  `).join('');
+}
+function setRandomQuizBg() {
+  const variants = [
+    {
+      file: 'Fon2.svg',
+      size: '45vw auto',          // меньше по размеру
+      pos: 'right -10px center'   // правее
+    },
+    {
+      file: 'Fon3.svg',
+      size: '50vw auto',
+      pos: 'right -220px center'   // правее
+    },
+    {
+      file: 'Fon4.svg',
+      size: 'contain',
+      pos: 'right -50px top -80px' // выше и правее
+    }
+  ];
+
+  const picked = variants[Math.floor(Math.random() * variants.length)];
+  document.body.style.setProperty('--quiz-bg', `url("${picked.file}")`);
+  document.body.style.setProperty('--quiz-bg-size', picked.size);
+  document.body.style.setProperty('--quiz-bg-pos', picked.pos);
+}
+
+
+// 3. Запуск выбранного теста
+function openTestById(id) {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  const mapEd = document.getElementById('map-ed-view');
+  if (mapEd) mapEd.style.display = 'none';
+  document.getElementById('map-view').style.display = 'none';
+  const termsView = document.getElementById('terms-view');
+  if (termsView) termsView.style.display = 'none';
+  stopCatPurr();
+  const sView = document.getElementById('settings-view');
+  if (sView) sView.style.display = 'none';
+  isPreviewMode = false;
+  const b1 = document.getElementById('btn-back-editor');
+  const b2 = document.getElementById('btn-finish-back-editor');
+  if (b1) b1.style.display = 'none';
+  if (b2) b2.style.display = 'none';
+  const item = loadedTasksMeta.find(t => t.id === id);
+  if (!item || !item.data) {
+    alert('Не удалось открыть тест: проверьте правильность JSON-кода в таблице.');
+    return;
+  }
+  DATA = item.data;
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'flex';
+  setRandomQuizBg();
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'flex';
+  document.body.classList.add('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  build();
+}
+
+
+function loadTask(fileName) {
+  const old = document.getElementById('task-script');
+  if (old) old.remove();
+
+  const sc = document.createElement('script');
+  sc.id = 'task-script';
+  sc.src = fileName;
+  sc.onload = () => {
+    document.getElementById('menu-view').style.display = 'none';
+    document.getElementById('quiz-view').style.display = 'flex';
+    document.body.classList.add('in-quiz');
+    document.getElementById('btn-menu').style.display = 'block';
+    build();
+  };
+  document.body.appendChild(sc);
+}
+const sysDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(isDark) {
+    document.body.classList.toggle('dark', isDark);
+    const icon = document.getElementById('theme-icon');
+    if (icon) icon.textContent = isDark ? '🌙' : '☀️';
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem('zeya-theme');
+    if (saved === 'dark' || saved === 'light') {
+      applyTheme(saved === 'dark');
+    } else {
+      // Если пользователь ещё не переключал вручную — берём настройку системы
+      applyTheme(sysDarkQuery.matches);
+    }
+  }
+
+  function toggleTheme() {
+    const isNowDark = !document.body.classList.contains('dark');
+    applyTheme(isNowDark);
+    localStorage.setItem('zeya-theme', isNowDark ? 'dark' : 'light');
+  }
+
+  // Автоматически меняем тему, если пользователь переключил её в настройках Windows/macOS
+  sysDarkQuery.addEventListener('change', e => {
+    if (!localStorage.getItem('zeya-theme')) {
+      applyTheme(e.matches);
+    }
+  });
+
+  initTheme();
+openMenu();
+loadTestsFromSheet();
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxxHSpjxrKsiBGmsatnJflwCOsFj1qQnHYikW36lUndMulBEH7NBjMeRgNM9PjoivMITQ/exec';
+let authMode = 'login'; // 'login' или 'register'
+
+// Сбор обезличенного отпечатка устройства (экран + видеокарта + часовой пояс)
+async function getDeviceId() {
+  const gl = document.createElement('canvas').getContext('webgl');
+  const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'no-gpu';
+  const raw = [screen.width, screen.height, screen.colorDepth, navigator.hardwareConcurrency, Intl.DateTimeFormat().resolvedOptions().timeZone, gpu].join('|');
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+}
+
+// Проверка сохранённого входа при загрузке страницы
+function updateAuthUI() {
+  const savedUser = localStorage.getItem('zeya_user');
+  const btn = document.getElementById('auth-btn');
+  if (savedUser) {
+    btn.textContent = `👤 ${savedUser} (Выйти)`;
+    btn.onclick = () => {
+      if (confirm('Выйти из аккаунта?')) {
+        localStorage.removeItem('zeya_user');
+        updateAuthUI();
+      }
+    };
+  } else {
+    btn.textContent = 'Войти';
+    btn.onclick = openAuthModal;
+  }
+}
+
+function openAuthModal(mode = 'login') {
+  authMode = mode;
+  document.getElementById('auth-title').textContent = mode === 'login' ? 'Вход в аккаунт' : 'Регистрация';
+  document.getElementById('auth-submit').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
+  document.getElementById('auth-switch').textContent = mode === 'login' ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
+  document.getElementById('auth-msg').textContent = '';
+  document.getElementById('auth-modal').style.display = 'flex';
+  document.getElementById('auth-pass').type = 'password';
+  document.getElementById('eye-btn').textContent = '👁️';
+}
+function togglePassVisibility() {
+  const passInp = document.getElementById('auth-pass');
+  const eyeBtn = document.getElementById('eye-btn');
+  const isHidden = passInp.type === 'password';
+  passInp.type = isHidden ? 'text' : 'password';
+  eyeBtn.textContent = isHidden ? '🙈' : '👁️';
+}
+
+function updateAuthUI() {
+  const savedUser = localStorage.getItem('zeya_user');
+  const savedPoints = localStorage.getItem('zeya_points') || '0';
+  const authBtn = document.getElementById('auth-btn');
+  const regBtn = document.getElementById('reg-btn');
+
+  if (savedUser) {
+    regBtn.style.display = 'none'; // Прячем кнопку регистрации, когда пользователь уже вошёл
+    authBtn.textContent = `👤 ${savedUser} • ${savedPoints} ★`;
+    authBtn.onclick = () => {
+      if (confirm('Выйти из аккаунта?')) {
+        localStorage.removeItem('zeya_user');
+        localStorage.removeItem('zeya_points');
+        updateAuthUI();
+      }
+    };
+  } else {
+    regBtn.style.display = 'block';
+    authBtn.textContent = 'Войти';
+    authBtn.onclick = () => openAuthModal('login');
+  }
+}
+function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
+
+function switchAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  document.getElementById('auth-title').textContent = authMode === 'login' ? 'Вход в аккаунт' : 'Регистрация';
+  document.getElementById('auth-submit').textContent = authMode === 'login' ? 'Войти' : 'Создать аккаунт';
+  document.getElementById('auth-switch').textContent = authMode === 'login' ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
+  document.getElementById('auth-msg').textContent = '';
+}
+
+async function submitAuth() {
+  const msg = document.getElementById('auth-msg');
+  if (!document.getElementById('auth-agree').checked) { msg.textContent = 'Необходимо согласие на обработку данных'; return; }
+  const login = document.getElementById('auth-login').value.trim();
+  const password = document.getElementById('auth-pass').value.trim();
+  msg.style.color = '#64748B';
+  msg.textContent = 'Проверка...';
+
+  try {
+    const deviceId = await getDeviceId();
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: authMode, login, password, deviceId })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      localStorage.setItem('zeya_user', data.login); // Сохраняем вход для следующих посещений
+      localStorage.setItem('zeya_points', data.points ?? 0);
+      updateAuthUI();
+      closeAuthModal();
+    } else {
+      msg.style.color = '#E11D48';
+      msg.textContent = data.error;
+    }
+  } catch (e) {
+    msg.style.color = '#E11D48';
+    msg.textContent = 'Ошибка соединения со скриптом';
+  }
+}
+
+function openCreator() {
+  const catView = document.getElementById('catalog-view');
+  if (catView) catView.style.display = 'none';
+
+  const mapEd = document.getElementById('map-ed-view');
+  if (mapEd) mapEd.style.display = 'none';
+  document.getElementById('map-view').style.display = 'none';
+  const termsView = document.getElementById('terms-view');
+  if (termsView) termsView.style.display = 'none';
+  stopCatPurr();
+  const sView = document.getElementById('settings-view');
+  if (sView) sView.style.display = 'none';
+  document.getElementById('menu-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  const chatView = document.getElementById('chat-view');
+  if (chatView) chatView.style.display = 'none';
+
+  document.body.classList.remove('in-quiz');
+  document.getElementById('btn-menu').style.display = 'block';
+  const view = document.getElementById('creator-view');
+  view.style.display = 'flex';
+  view.style.maxWidth = '860px';
+
+  const user = localStorage.getItem('zeya_user');
+  if (!user) {
+    document.getElementById('creator-guest').style.display = 'block';
+    document.getElementById('creator-cabinet').style.display = 'none';
+    document.getElementById('creator-editor').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('creator-guest').style.display = 'none';
+  document.getElementById('creator-cabinet').style.display = 'flex';
+  document.getElementById('creator-editor').style.display = 'none';
+  document.getElementById('creator-author-name').textContent = user;
+
+  const myTests = loadedTasksMeta.filter(t => String(t.author || '').trim().toLowerCase() === user.trim().toLowerCase());
+  const grid = document.getElementById('creator-tests-grid');
+
+  grid.innerHTML = myTests.length ? myTests.map(item => `
+    <div class="menu-card" onclick="openTestById('${item.id}')" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+      <div>
+        <div style="font-size:12px;color:#4949A0;font-weight:600;margin-bottom:4px;">${item.category}</div>
+        <div class="menu-card-title">${item.title}</div>
+        <div class="menu-card-meta">Сложность: ${item.difficulty}<br>Рейтинг: ${item.rating}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" style="flex:1;padding:7px 10px;font-size:13px;background:#4949A0;" onclick="event.stopPropagation(); editMyTest('${item.id}')">Изменить</button>
+        <button type="button" class="btn-del" style="flex:1;padding:7px 10px;font-size:13px;" onclick="event.stopPropagation(); deleteMyTest('${item.id}')">Удалить</button>
+      </div>
+    </div>
+  `).join('') : '<div style="color:#64748B;">У вас пока нет созданных тестов. Нажмите «+ Создать новый тест».</div>';
+}
+
+function toggleNewTestEditor(show, isEdit = false) {
+  const ed = document.getElementById('creator-editor');
+  const cab = document.getElementById('creator-cabinet');
+  const view = document.getElementById('creator-view');
+  if (!ed) return;
+
+  ed.style.display = show ? 'block' : 'none';
+  if (cab) cab.style.display = show ? 'none' : 'flex';
+  if (view) view.style.maxWidth = show ? '1150px' : '860px';
+
+  if (!show) {
+    editingTestId = null;
+    return;
+  }
+
+  const titleEl = document.getElementById('ed-editor-title') || document.getElementById('ed-form-title');
+  const btnEl = document.getElementById('ed-save-btn') || document.getElementById('ed-submit-btn');
+  const sizeEl = document.getElementById('ed-size-info') || document.getElementById('ed-char-count');
+
+  if (!isEdit) {
+    editingTestId = null;
+    if (titleEl) titleEl.textContent = 'Создать новый тест';
+    if (btnEl) btnEl.textContent = 'Опубликовать тест в таблицу';
+    document.getElementById('ed-title').value = '';
+    document.getElementById('ed-cat').value = 'Базовые задачи';
+    if (sizeEl) sizeEl.textContent = '0 / 49 000 симв.';
+    edBlocks = [];
+    addEdBlock('txt');
+  } else {
+    if (titleEl) titleEl.textContent = 'Редактирование теста';
+    if (btnEl) btnEl.textContent = 'Сохранить изменения';
+  }
+  document.getElementById('ed-msg').textContent = '';
+}
+
+let edBlocks = [];
+let editingTestId = null;
+
+function editMyTest(id) {
+  const item = loadedTasksMeta.find(t => t.id === id);
+  if (!item || !Array.isArray(item.data)) return;
+
+  editingTestId = id;
+  toggleNewTestEditor(true, true);
+
+  const titleEl = document.getElementById('ed-editor-title') || document.getElementById('ed-form-title');
+  const btnEl = document.getElementById('ed-save-btn') || document.getElementById('ed-submit-btn');
+  if (titleEl) titleEl.textContent = 'Редактирование теста';
+  if (btnEl) btnEl.textContent = 'Сохранить изменения';
+
+  document.getElementById('ed-title').value = item.title || '';
+  const catSel = document.getElementById('ed-cat');
+  if (catSel) {
+    catSel.value = item.category || 'Базовые задачи';
+    if (!catSel.value) catSel.selectedIndex = 0;
+  }
+
+  edBlocks = item.data.slice(1).map(block => {
+    if (!Array.isArray(block)) return { type: 'txt', f1: String(block), f2: '', f3: '' };
+    const [type, p1, p2, p3] = block;
+    if (type === 'end') return { type: 'end', f1: '', f2: '', f3: '' };
+    if (type === 'txt') return { type: 'txt', f1: p1 || '', f2: '', f3: '' };
+    if (type === 'img') return { type: 'img', f1: p1 || '', f2: p2 || '', f3: '' };
+    if (type === 'svg') return { type: 'svg', f1: p1 || '', f2: p2 || '', f3: '' };
+    if (type === 'one' || type === 'many') {
+      const opts = (p2 || []).map((o, i) => ((p3 || []).includes(i) ? '*' : '') + o).join('\n');
+      return { type, f1: p1 || '', f2: opts, f3: '' };
+    }
+    if (type === 'inp') {
+      return { type: 'inp', f1: p1 || '', f2: Array.isArray(p2) ? p2.join('|') : (p2 || ''), f3: p3 || '' };
+    }
+    if (type === 'dnd') {
+      if (Array.isArray(p1) && Array.isArray(p2)) {
+        const zones = p1.map((zName, zIdx) => {
+          const items = p2.filter(([, z]) => z === zIdx).map(([txt]) => txt).join(', ');
+          return `${zName}: ${items}`;
+        }).join('\n');
+        return { type: 'dnd', f1: '', f2: zones, f3: '' };
+      }
+      const zones = Object.entries(p2 || {}).map(([z, arr]) => `${z}: ${arr.join(', ')}`).join('\n');
+      return { type: 'dnd', f1: p1 || '', f2: zones, f3: '' };
+    }
+    if (type === 'web') {
+      if (Array.isArray(p1) && Array.isArray(p2) && Array.isArray(p3)) {
+        const pairs = p3.map(pairStr => {
+          const [li, ri] = pairStr.split('-').map(Number);
+          return `${p1[li] || ''} = ${p2[ri] || ''}`;
+        }).join('\n');
+        return { type: 'web', f1: '', f2: pairs, f3: '' };
+      }
+      const pairs = (p2 || []).map(([a, b]) => `${a} = ${b}`).join('\n');
+      return { type: 'web', f1: p1 || '', f2: pairs, f3: '' };
+    }
+    return { type: 'txt', f1: '', f2: '', f3: '' };
+  });
+
+  renderEdBlocks();
+}
+
+async function deleteMyTest(id) {
+  const item = loadedTasksMeta.find(t => t.id === id);
+  if (!item || !confirm(`Точно удалить тест «${item.title}»? Это действие нельзя отменить.`)) return;
+
+  const author = localStorage.getItem('zeya_user') || '';
+  try {
+    const res = await fetch(TESTS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'delete', id, author })
+    });
+    const ans = await res.json();
+    if (ans.ok) {
+      localStorage.removeItem('zeya_tests_cache');
+      await loadTestsFromSheet();
+      openCreator();
+    } else {
+      alert(ans.error || 'Не удалось удалить тест');
+    }
+  } catch (e) {
+    alert('Ошибка соединения при удалении');
+  }
+}
+
+function syncEdBlocks() {
+  const domBlocks = document.getElementById('ed-blocks').children;
+  edBlocks.forEach((b, i) => {
+    const el = domBlocks.item(i);
+    if (!el || b.type === 'end') return;
+    b.f1 = el.querySelector('.ed-f1')?.value || '';
+    b.f2 = el.querySelector('.ed-f2')?.value || '';
+    b.f3 = el.querySelector('.ed-f3')?.value || '';
+  });
+}
+
+function addEdBlock(type) {
+  syncEdBlocks();
+  edBlocks.push({ type, f1: '', f2: '', f3: '' });
+  renderEdBlocks();
+}
+
+function moveEdBlock(idx, dir) {
+  syncEdBlocks();
+  const target = idx + dir;
+  if (target < 0 || target >= edBlocks.length) return;
+  [edBlocks[idx], edBlocks[target]] = [edBlocks[target], edBlocks[idx]];
+  renderEdBlocks();
+}
+
+function removeEdBlock(idx) {
+  syncEdBlocks();
+  edBlocks.splice(idx, 1);
+  renderEdBlocks();
+}
+
+function renderEdBlocks() {
+  const list = document.getElementById('ed-blocks');
+  list.innerHTML = '';
+  const names = {
+    txt: 'Текст (теория)',
+    img: 'Изображение (ссылка)',
+    svg: 'SVG-изображение (код)',
+    one: 'Один вариант ответа',
+    many: 'Несколько вариантов',
+    inp: 'Ввод ответа текстом',
+    dnd: 'Перетаскивание по зонам',
+    web: 'Соответствия («паутина»)',
+    end: 'Разделитель слайдов (Новая страница)'
+  };
+
+  edBlocks.forEach((b, idx) => {
+    const card = document.createElement('div');
+    card.style.cssText = 'border:1px solid #CFD8DC;border-radius:10px;padding:12px;margin-bottom:10px;background:#FAFAFA;';
+    if (document.body.classList.contains('dark')) {
+      card.style.background = '#252834';
+      card.style.borderColor = '#2E323E';
+    }
+
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700;font-size:13px;';
+    head.innerHTML = `<span>#${idx + 1} · ${names[b.type] || b.type}</span>
+      <div>
+        <button type="button" class="sec" style="padding:3px 8px;font-size:12px;" onclick="moveEdBlock(${idx},-1)">↑</button>
+        <button type="button" class="sec" style="padding:3px 8px;font-size:12px;" onclick="moveEdBlock(${idx},1)">↓</button>
+        <button type="button" class="sec" style="padding:3px 8px;font-size:12px;color:#C62828;" onclick="removeEdBlock(${idx})">✕</button>
+      </div>`;
+    card.appendChild(head);
+
+    const addField = (tag, cls, ph, val) => {
+      const el = document.createElement(tag);
+      el.className = 'q-input ' + cls;
+      el.style.maxWidth = '100%';
+      if (tag === 'textarea') el.style.height = '75px';
+      el.placeholder = ph;
+      el.value = val || '';
+      el.maxLength = 10000;
+
+      el.addEventListener('paste', e => {
+        const pasted = (e.clipboardData || window.clipboardData).getData('text');
+        if (el.value.length + pasted.length > 10000) {
+          e.preventDefault();
+          alert('Превышен лимит в 10 000 символов для одного поля.');
+        }
+      });
+
+      card.appendChild(el);
+    };
+
+    if (b.type === 'txt') {
+      addField('textarea', 'ed-f1', 'Введите текст...', b.f1);
+    } else if (b.type === 'img') {
+      addField('input', 'ed-f1', 'Ссылка на картинку (https://...)', b.f1);
+      addField('input', 'ed-f2', 'Подпись под картинкой (необязательно)', b.f2);
+    } else if (b.type === 'svg') {
+      addField('textarea', 'ed-f1', 'Вставьте код SVG (<svg ...>...</svg>)', b.f1);
+      addField('input', 'ed-f2', 'Подпись под изображением (необязательно)', b.f2);
+    } else if (b.type === 'one' || b.type === 'many') {
+      addField('input', 'ed-f1', 'Текст вопроса', b.f1);
+
+      addField('textarea', 'ed-f2', 'Варианты с новой строки. Правильные отметьте * в начале:\n*Верный вариант\nНеверный вариант', b.f2);
+    } else if (b.type === 'inp') {
+      addField('input', 'ed-f1', 'Текст вопроса', b.f1);
+      addField('input', 'ed-f2', 'Правильные ответы через | (например: Москва|г. Москва)', b.f2);
+      addField('input', 'ed-f3', 'Подсказка в поле ввода (необязательно)', b.f3);
+    } else if (b.type === 'dnd') {
+      addField('input', 'ed-f1', 'Задание (например: Распределите города по странам)', b.f1);
+      addField('textarea', 'ed-f2', 'Зона: Элемент 1, Элемент 2 (каждая зона с новой строки)\nРоссия: Казань, Сочи\nКазахстан: Астана, Алматы', b.f2);
+    } else if (b.type === 'web') {
+      addField('input', 'ed-f1', 'Задание (например: Соедините страну и столицу)', b.f1);
+      addField('textarea', 'ed-f2', 'Пары через = (каждая пара с новой строки)\nРоссия = Москва\nГермания = Берлин', b.f2);
+    }
+
+    list.appendChild(card);
+  });
+}
+
+async function publishTest() {
+  const author = localStorage.getItem('zeya_user');
+  if (!author) return;
+
+  const title = document.getElementById('ed-title').value.trim();
+  const category = document.getElementById('ed-cat').value;
+  const msg = document.getElementById('ed-msg') || document.getElementById('ed-status');
+  const btn = document.getElementById('ed-save-btn') || document.getElementById('ed-submit-btn');
+
+  const setMsg = (text, color) => {
+    if (!msg) return;
+    msg.style.color = color;
+    msg.textContent = text;
+  };
+
+  if (title.length < 2) {
+    setMsg('Введите название теста (минимум 2 символа)', '#C62828');
+    return;
+  }
+
+  syncEdBlocks();
+  const compiled = [title];
+
+  try {
+    edBlocks.forEach(b => {
+      const f1 = (b.f1 || '').trim();
+      const f2 = (b.f2 || '').trim();
+      const f3 = (b.f3 || '').trim();
+
+      if (f1.length > 10000 || f2.length > 10000 || f3.length > 10000) {
+        throw new Error('Текст в одном из полей превышает лимит 10 000 символов');
+      }
+
+      if (b.type === 'end') {
+        compiled.push(['end']);
+      } else if (b.type === 'txt') {
+        if (!f1) throw new Error('Заполните текстовый блок');
+        compiled.push(['txt', f1]);
+      } else if (b.type === 'img') {
+        if (!f1) throw new Error('Укажите ссылку на картинку');
+        compiled.push(['img', f1, f2]);
+      } else if (b.type === 'svg') {
+        if (!f1.includes('<svg')) throw new Error('Вставьте корректный код SVG (<svg...>)');
+        compiled.push(['svg', f1, f2]);
+      } else if (b.type === 'one' || b.type === 'many') {
+        if (!f1) throw new Error('Введите текст вопроса');
+        const lines = f2.split('\n').map(s => s.trim()).filter(Boolean);
+        if (lines.length < 2) throw new Error('Добавьте минимум 2 варианта ответа');
+        const opts = [];
+        const ans = [];
+        lines.forEach((line, idx) => {
+          if (line.startsWith('*')) {
+            ans.push(idx);
+            opts.push(line.slice(1).trim());
+          } else {
+            opts.push(line);
+          }
+        });
+        if (ans.length === 0) throw new Error('Отметьте правильный ответ звёздочкой * в начале строки');
+        if (b.type === 'one' && ans.length > 1) throw new Error('Для одиночного выбора выберите только один правильный ответ');
+        compiled.push([b.type, f1, opts, ans]);
+      } else if (b.type === 'inp') {
+        if (!f1 || !f2) throw new Error('Заполните вопрос и правильный ответ');
+        const answers = f2.split('|').map(s => s.trim()).filter(Boolean);
+        compiled.push(['inp', f1, answers, f3]);
+      } else if (b.type === 'dnd') {
+        if (!f1 || !f2) throw new Error('Заполните задание и зоны распределения');
+        const zones = {};
+        f2.split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
+          const [zName, itemsStr] = line.split(':');
+          if (!zName || !itemsStr) throw new Error('Формат зон: Название зоны: Элемент 1, Элемент 2');
+          zones[zName.trim()] = itemsStr.split(',').map(s => s.trim()).filter(Boolean);
+        });
+        compiled.push(['dnd', f1, zones]);
+      } else if (b.type === 'web') {
+        if (!f1 || !f2) throw new Error('Заполните задание и пары для паутины');
+        const pairs = f2.split('\n').map(s => s.trim()).filter(Boolean).map(line => {
+          const parts = line.split('=');
+          if (parts.length < 2) throw new Error('Формат пар: Левый элемент = Правый элемент');
+          return [parts[0].trim(), parts.slice(1).join('=').trim()];
+        });
+        compiled.push(['web', f1, pairs]);
+      }
+    });
+  } catch (err) {
+    setMsg(err.message, '#C62828');
+    return;
+  }
+
+  if (compiled.length <= 1) {
+    setMsg('Добавьте хотя бы один блок в тест', '#C62828');
+    return;
+  }
+
+  const jsonStr = JSON.stringify(compiled);
+  if (jsonStr.length > 49000) {
+    setMsg(`Слишком большой размер теста (${jsonStr.length} / 49 000 симв.)`, '#C62828');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  setMsg('Сохранение в таблицу...', '#4949A0');
+
+  try {
+    const payload = {
+      action: editingTestId ? 'update' : 'create',
+      id: editingTestId,
+      author,
+      title,
+      category,
+      data: jsonStr
+    };
+    const resp = await fetch(TESTS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const resData = await resp.json();
+    if (!resData.ok) {
+      setMsg(resData.error || 'Ошибка при сохранении', '#C62828');
+    } else {
+      setMsg('Тест успешно сохранён!', '#2E7D32');
+      localStorage.removeItem('zeya_tests_cache');
+      await loadTestsFromSheet();
+      setTimeout(() => {
+        toggleNewTestEditor(false);
+        openCreator();
+      }, 600);
+    }
+  } catch (e) {
+    console.error(e);
+    setMsg('Ошибка сети при отправке теста', '#C62828');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+
+updateAuthUI();
+function checkAllCompleted() {
+  const dots = [...document.querySelectorAll('.nav-dot')];
+  // Проверяем, что шаги существуют и каждый из них выполнен на 100% (имеет класс .ok)
+  const allCorrect = dots.length > 0 && dots.every(d => d.classList.contains('ok'));
+
+  if (allCorrect) {
+    setTimeout(() => {
+      // Вычисляем затраченное время в минутах и секундах
+      const secTotal = Math.max(1, Math.round((Date.now() - (window.quizStartTime || Date.now())) / 1000));
+      const mins = Math.floor(secTotal / 60);
+      const secs = secTotal % 60;
+      const timeStr = mins > 0 ? `${mins} мин ${secs} сек` : `${secs} сек`;
+
+      const sub = document.getElementById('finish-sub');
+      if (sub) {
+        sub.innerHTML = `Отличный результат — вы без единой ошибки справились со всеми вопросами теста.<br><b>Время прохождения: ${timeStr}</b>`;
+      }
+
+      // Прячем задания и кнопки, оставляя только прогресс-бар (если нужно) и экран завершения
+      [...document.getElementById('quiz-view').children].forEach(el => {
+        if (el.id !== 'quiz-finish' && !el.classList.contains('progress-wrap')) {
+          el.style.display = 'none';
+        }
+      });
+
+      const fin = document.getElementById('quiz-finish');
+      if (fin) fin.style.display = 'flex';
+    }, 600);
+  }
+}
+</script>
+    <div id="auth-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;">
+  <div class="q-card" style="width:320px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b id="auth-title" style="font-size:18px;">Вход в аккаунт</b>
+      <span style="cursor:pointer;font-size:20px;" onclick="closeAuthModal()">×</span>
+    </div>
+    <input type="text" id="auth-login" class="q-input" placeholder="Логин (от 3 символов)">
+    <div style="position:relative;width:100%;">
+      <input type="password" id="auth-pass" class="q-input" placeholder="Пароль (от 4 символов)" style="padding-right:38px;">
+      <span id="eye-btn" onclick="togglePassVisibility()" title="Показать или скрыть пароль"
+          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:17px;opacity:0.65;user-select:none;">👁️</span>
+    </div>
+    <label style="font-size:12px;color:#64748B;display:flex;gap:6px;align-items:flex-start;">
+      <input type="checkbox" id="auth-agree" checked> Согласен на обработку технических данных устройства для защиты от спама
+    </label>
+    <div id="auth-msg" style="font-size:13px;color:#E11D48;min-height:18px;"></div>
+    <button id="auth-submit" onclick="submitAuth()">Войти</button>
+    <div style="font-size:13px;text-align:center;color:#4949A0;cursor:pointer;" id="auth-switch" onclick="switchAuthMode()">Нет аккаунта? Зарегистрироваться</div>
+  </div>
+</div>
+</body>
+</html>
